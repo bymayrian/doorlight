@@ -1,0 +1,14 @@
+演示中的真人视频与截图均来自 Pexels，遵循 Pexels 许可：可免费用于商业和非商业用途，无需署名。
+许可说明：https://www.pexels.com/license/
+
+奶奶   grandma.mp4 / grandma.jpg   https://www.pexels.com/video/8065077/
+儿子   son.mp4 / son.jpg           https://www.pexels.com/video/5212607/
+大女儿 daughter.mp4 / daughter.jpg https://www.pexels.com/video/8136033/
+小宝   kid.mp4 / kid.jpg           https://www.pexels.com/video/7580145/
+
+注：Pexels 许可不允许暗示视频中的人物为某产品代言。路演时请说明这些是示意素材。
+
+哆来的声音（assets/voice/*.wav）
+  由开源语音合成模型离线生成：Matcha-TTS（icefall，zh-baker 中文女声）+ Vocos 声码器，运行框架 sherpa-onnx。
+  模型：https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+  注意：zh-baker 模型基于「标贝中文标准女声音库」训练，该音库仅限非商业用途。用于比赛演示没问题，正式商用前需更换授权合规的声音。

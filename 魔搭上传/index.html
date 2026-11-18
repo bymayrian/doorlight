@@ -1,0 +1,1515 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哆来 Doorlight 演示</title>
+<style>
+:root{
+  --orange:#EF7D2D;--orange-d:#D8661B;--cream:#FBF5EA;--brown:#4A2B1F;--brown-2:#8A5A3C;
+  --purple:#8F7CF0;--purple-bg:#EEEAFE;--green:#4FB477;--red:#E2533F;
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 30% 20%,#FFFDF8,#F5EDE0 70%,#EFE4D3);font-family:var(--font);color:var(--brown);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.ph{position:absolute;inset:0;background-repeat:no-repeat}
+.vv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+
+/* 顶栏 */
+.topbar{position:absolute;left:32px;right:28px;top:18px;height:48px;display:flex;align-items:center;gap:14px}
+.topbar .logo{width:40px;height:40px;border-radius:10px}
+.topbar h1{font-size:22px;font-weight:800;letter-spacing:.02em}
+.topbar h1 small{font-size:14px;font-weight:600;color:var(--brown-2);margin-left:10px;letter-spacing:0}
+.topbar .sp{flex:1}
+.tbtn{display:flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:19px;background:#fff;box-shadow:0 1px 0 #0000000d,0 4px 14px #8a5a3c14;font-size:14px;font-weight:700}
+.tbtn:hover{background:#FFF4E8}
+.tbtn[aria-pressed="false"]{color:#a99485}
+
+/* ---------- 设备 ---------- */
+.col-device{position:absolute;left:24px;top:84px;width:620px;height:800px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.device{position:relative;width:600px;display:flex;flex-direction:column;align-items:center}
+.floor{position:absolute;bottom:-14px;width:420px;height:40px;border-radius:50%;background:radial-gradient(#8a5a3c33,transparent 70%);filter:blur(4px)}
+.base{position:relative;z-index:1;margin-top:-70px;width:330px;height:220px;border-radius:150px 150px 64px 64px/130px 130px 54px 54px;
+  background:linear-gradient(160deg,#FFFFFF 10%,#F1EDE8 60%,#E3DDD6);box-shadow:inset -10px -14px 30px #00000010,0 18px 30px #8a5a3c1f}
+.homebtn{position:absolute;left:50%;top:96px;transform:translateX(-50%);width:70px;height:70px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#FF9A4F,#EF7D2D 55%,#D8661B);box-shadow:0 5px 0 #c4561566,0 8px 18px #ef7d2d55,inset 0 -4px 8px #0000001a;
+  display:grid;place-items:center;transition:transform .12s}
+.homebtn:hover{filter:brightness(1.05)}
+.homebtn:active,.homebtn.press{transform:translateX(-50%) translateY(4px) scale(.96);box-shadow:0 1px 0 #c4561566,0 4px 10px #ef7d2d55}
+.homebtn svg{width:40px;height:40px}
+.homebtn-label{position:absolute;left:50%;top:176px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#b49a88}
+.grille{position:absolute;right:34px;bottom:30px;width:84px;height:62px;border-radius:12px;background:radial-gradient(circle,#cfc7bf 2.2px,transparent 2.6px) 0 0/10px 10px}
+.head{position:relative;z-index:2;width:600px;height:530px;border-radius:72px;padding:14px;
+  background:linear-gradient(145deg,#FBFAF8,#E6E2DD);box-shadow:0 2px 0 #fff inset,0 -3px 0 #d2ccc5 inset,0 24px 40px #8a5a3c2e,0 4px 10px #8a5a3c1a}
+.cam{position:absolute;left:50%;top:2px;transform:translateX(-50%);width:70px;height:12px;z-index:5}
+.lens{position:absolute;left:14px;top:1px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#5b6b7a,#141a20 60%);box-shadow:0 0 0 2px #d6d0c9}
+.slider{position:absolute;left:30px;top:0;width:28px;height:12px;border-radius:6px;background:linear-gradient(#B3A6FA,#8F7CF0);box-shadow:inset 0 -2px 0 #6e5cd666;transition:left .5s cubic-bezier(.4,1.4,.5,1)}
+.cam[data-open="false"] .slider{left:5px}
+.cam-tip{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:var(--purple);opacity:0;transition:opacity .4s}
+.cam.flash .cam-tip{opacity:1}
+
+/* 屏幕 */
+.screen{position:relative;width:572px;height:502px;border-radius:58px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 100% at 50% 38%,#FFF7EE 0%,#FFE9D7 52%,#FAD3BA 100%);box-shadow:inset 0 0 0 1px #00000010}
+.screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:40}
+.screen.listening::after{animation:listenRing 1.4s ease-in-out infinite}
+@keyframes listenRing{0%,100%{box-shadow:inset 0 0 26px 2px #ef7d2d40}50%{box-shadow:inset 0 0 46px 8px #ef7d2d70}}
+.layer{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+.screen[data-mode="idle"] .l-idle,
+.screen[data-mode="watched"] .l-watch,.screen[data-mode="requesting"] .l-watch,
+.screen[data-mode="calling"] .l-ring,.screen[data-mode="ringing"] .l-ring,
+.screen[data-mode="call"] .l-call,.screen[data-mode="picker"] .l-picker{opacity:1;visibility:visible}
+.screen.noticing .l-notice{opacity:1;visibility:visible}
+.l-idle{z-index:1}.l-watch,.l-ring,.l-call,.l-picker{z-index:3}.l-notice{z-index:6}
+
+.face{position:absolute;left:50%;top:50%;width:240px;height:110px;z-index:7;transform:translate(-50%,-50%);transition:transform .65s cubic-bezier(.3,1.25,.5,1),opacity .4s;pointer-events:none}
+.screen[data-pos="high"] .face{transform:translate(-50%,-150%)}
+.screen[data-mode="picker"] .status{opacity:0}
+.screen[data-pos="low"] .face{transform:translate(-50%,-30%)}
+.screen[data-pos="corner"] .face{transform:translate(-50%,-50%) translate(-214px,-182px) scale(.36)}
+.screen[data-pos="hidden"] .face{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+.eyes{position:absolute;inset:0}
+.eye{position:absolute;top:5px;width:36px;height:100px;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+.eye.l{left:40px}.eye.r{right:40px}
+.pill{position:absolute;left:0;right:0;top:0;height:100px;border-radius:18px;background:linear-gradient(180deg,#DC8D2C,#BF6816);box-shadow:inset 0 -6px 10px #9e520f33;
+  transform-origin:50% 55%;animation:blink 5.2s infinite;transition:opacity .25s,height .3s,top .3s}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+.arc{position:absolute;left:-6px;top:30px;width:48px;height:30px;border:10px solid #C9721C;border-bottom:0;border-radius:30px 30px 0 0;opacity:0;transition:opacity .25s}
+.screen[data-exp="listen"] .eye{transform:translateY(-8px) scale(1.12)}
+.screen[data-exp="up"] .eye{transform:translateY(-26px)}
+.screen[data-exp="side"] .eye{transform:translateX(34px) translateY(6px)}
+.screen[data-exp="think"] .eyes{animation:think 1.4s ease-in-out infinite}
+@keyframes think{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+.screen[data-exp="happy"] .pill{opacity:0}
+.screen[data-exp="happy"] .arc{opacity:1}
+.screen[data-exp="flat"] .pill{top:44px;height:14px;animation:none}
+.face.shake .eyes{animation:shake .5s ease-in-out 2}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-16px)}75%{transform:translateX(16px)}}
+
+.status{position:absolute;left:34px;right:34px;top:24px;display:flex;align-items:flex-start;justify-content:space-between;z-index:8;transition:opacity .4s}
+.screen[data-mode="call"] .status,.screen[data-mode="calling"] .status,.screen[data-mode="ringing"] .status{opacity:0}
+.clock b{display:block;font-size:30px;font-weight:800;letter-spacing:.02em;line-height:1}
+.clock span{font-size:16px;font-weight:600;color:var(--brown-2)}
+.campill{display:flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:16px;background:#ffffffb3;color:#6c5bd0;font-size:15px;font-weight:700}
+.campill i{width:9px;height:9px;border-radius:50%;background:var(--purple)}
+.campill.open{background:var(--purple);color:#fff}
+.campill.open i{background:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+.idle-hint{position:absolute;left:0;right:0;bottom:34px;text-align:center;font-size:22px;font-weight:700;color:#B0703F}
+.idle-hint em{font-style:normal;color:var(--orange-d)}
+.photo{position:absolute;right:30px;bottom:84px;width:178px;padding:10px 10px 12px;border-radius:14px;background:#fff;box-shadow:0 10px 24px #8a5a3c2e;
+  transform:translateX(250px) rotate(8deg);transition:transform .8s cubic-bezier(.3,1.2,.5,1);z-index:2}
+.photo.show{transform:translateX(0) rotate(4deg)}
+.photo .pic{position:relative;height:120px;border-radius:8px;overflow:hidden;background:#eee}
+.photo b{display:block;margin-top:8px;font-size:18px}
+.photo span{font-size:13px;color:var(--brown-2);font-weight:600}
+
+.watch-banner{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:12px 26px 12px 12px;border-radius:50px;background:#fffffff0;box-shadow:0 8px 24px #8a5a3c24;white-space:nowrap}
+.av{position:relative;overflow:hidden;border-radius:50%;background:#ead9c8}
+.watch-banner .av{width:66px;height:66px;box-shadow:0 0 0 4px var(--purple)}
+.watch-banner b{display:block;font-size:34px;font-weight:800;line-height:1.15}
+.watch-banner span{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:#6c5bd0}
+.watch-banner span i{width:8px;height:8px;border-radius:50%;background:var(--purple);animation:pulse 1.2s infinite}
+.hints{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:12px;transition:opacity .3s}
+.hint{padding:10px 18px;border-radius:24px;background:#ffffffa8;font-size:19px;font-weight:700;color:#8b5631}
+.hint em{font-style:normal;color:var(--orange-d)}
+.screen[data-mode="requesting"] .hints{opacity:0}
+.req-wait{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:24px;font-weight:700;color:#8b5631;opacity:0}
+.screen[data-mode="requesting"] .req-wait{opacity:1}
+.dots i{display:inline-block;width:8px;height:8px;margin:0 3px;border-radius:50%;background:var(--orange);animation:dot 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+
+.l-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:30px}
+.ring-av{position:relative;width:190px;height:190px;margin-bottom:22px}
+.ring-av .av{position:absolute;inset:0;box-shadow:0 0 0 7px #fff,0 0 0 13px var(--orange)}
+.ring-av::before,.ring-av::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:4px solid var(--orange);animation:ripple 2s ease-out infinite;opacity:0}
+.ring-av::after{animation-delay:1s}
+@keyframes ripple{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
+.ring-name{font-size:46px;font-weight:900;line-height:1.1}
+.ring-sub{margin-top:6px;font-size:22px;font-weight:700;color:var(--brown-2)}
+.ring-btns{display:flex;gap:22px;margin-top:22px}
+.bigbtn{display:flex;align-items:center;gap:10px;height:62px;padding:0 30px;border-radius:31px;font-size:24px;font-weight:800;color:#fff;box-shadow:0 5px 0 #0000001f}
+.bigbtn.go{background:var(--green)}.bigbtn.stop{background:var(--red)}.bigbtn.soft{background:#ffffffc0;color:var(--brown)}
+.bigbtn svg{width:26px;height:26px}
+
+.l-call{background:#222}
+.vid{position:absolute;inset:0}
+.pip{position:absolute;right:22px;bottom:22px;width:150px;height:130px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 4px #fff,0 8px 20px #0004;z-index:2}
+.call-top{position:absolute;left:22px;top:22px;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:30px;background:#00000066;color:#fff;backdrop-filter:blur(6px);z-index:2}
+.call-top .av{width:42px;height:42px}
+.call-top b{font-size:24px}
+.call-top span{font-size:18px;font-variant-numeric:tabular-nums;opacity:.9}
+.call-hang{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-size:15px;font-weight:700;text-shadow:0 1px 3px #0008}
+.call-hang i{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--red);box-shadow:0 6px 16px #0005}
+.call-hang svg{width:34px;height:34px}
+.call-tip{position:absolute;left:22px;bottom:30px;z-index:2;padding:8px 14px;border-radius:16px;background:#00000066;color:#fff;font-size:16px;font-weight:600}
+
+.l-picker{display:flex;flex-direction:column;align-items:center;padding-top:96px}
+.l-picker h2{font-size:46px;font-weight:900}
+.cards{display:flex;gap:20px;margin-top:26px}
+.card{width:152px;padding:14px 10px 16px;border-radius:28px;background:#ffffffd9;box-shadow:0 8px 20px #8a5a3c1f;display:flex;flex-direction:column;align-items:center;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.card .av{width:108px;height:108px;box-shadow:0 0 0 4px #fff,0 0 0 7px #f3c39b}
+.card b{margin-top:12px;font-size:28px;font-weight:900}
+.card span{font-size:14px;font-weight:600;color:var(--brown-2)}
+.picker-tip{margin-top:22px;font-size:19px;font-weight:700;color:#9a6240}
+
+.l-notice{background:radial-gradient(120% 100% at 50% 38%,#FFF7EE 0%,#FFE9D7 52%,#FAD3BA 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:168px;text-align:center}
+.l-notice b{font-size:40px;font-weight:900}
+.l-notice span{margin-top:10px;font-size:22px;font-weight:700;color:var(--brown-2)}
+.l-notice.warn b{color:#C0412E}
+.l-notice .tag{margin-bottom:14px;display:none;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:18px;background:var(--purple-bg);color:#5b4bc4;font-size:17px;font-weight:800}
+.l-notice.privacy .tag{display:flex}
+
+.wave{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:flex;gap:7px;align-items:center;height:44px;z-index:9;opacity:0;transition:opacity .3s}
+.screen.listening .wave{opacity:1}
+.wave i{width:8px;height:12px;border-radius:4px;background:var(--orange);animation:wave .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.12s}.wave i:nth-child(3){animation-delay:.24s}.wave i:nth-child(4){animation-delay:.36s}.wave i:nth-child(5){animation-delay:.48s}
+@keyframes wave{0%,100%{height:12px}50%{height:42px}}
+.caption{position:absolute;left:24px;right:24px;bottom:26px;z-index:10;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none}
+.caption.show{opacity:1;transform:none}
+.utter{display:flex;align-items:center;gap:10px;max-width:100%;padding:12px 22px 12px 12px;border-radius:30px;background:#fffffff2;box-shadow:0 8px 22px #8a5a3c2b}
+.utter .who{flex:none;padding:5px 12px;border-radius:14px;background:var(--orange);color:#fff;font-size:16px;font-weight:800}
+.utter .who.carer{background:#8E8279}
+.utter .txt{font-size:28px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply{padding:8px 18px;border-radius:20px;background:#4A2B1Fd9;color:#FFE9D6;font-size:20px;font-weight:700;opacity:0;transition:opacity .3s}
+.reply.show{opacity:1}
+.vchip{position:absolute;right:26px;top:24px;z-index:11;display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;background:#fff;box-shadow:0 6px 16px #8a5a3c26;font-size:16px;font-weight:800;opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+.vchip.show{opacity:1;transform:none}
+.vchip i{width:10px;height:10px;border-radius:50%;background:var(--green)}
+.vchip.bad{color:#C0412E}.vchip.bad i{background:var(--red)}
+
+.door{position:absolute;inset:0;z-index:30;perspective:1500px;pointer-events:none}
+.leaf{position:absolute;inset:0;transform-origin:0 50%;border-radius:0 58px 58px 0;background:radial-gradient(120% 100% at 50% 38%,#FFF7EE 0%,#FFE9D7 52%,#FAD3BA 100%);box-shadow:inset -12px 0 0 var(--orange);animation:doorOpen 1.15s cubic-bezier(.6,0,.3,1) forwards}
+.leaf .face{opacity:1;transform:translate(-50%,-50%)}
+.leaf .pill{opacity:0}.leaf .arc{opacity:1}
+@keyframes doorOpen{0%{transform:rotateY(0)}25%{transform:rotateY(-8deg)}100%{transform:rotateY(-102deg);opacity:.2}}
+.label{margin-top:26px;font-size:15px;font-weight:700;color:#a3836c;text-align:center}
+.label b{display:block;font-size:17px;color:var(--brown);margin-bottom:2px}
+
+/* ---------- 全局 · 苹果式中性底色 ---------- */
+:root{
+  --sf:"SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --tint:#E2702A;--ios-bg:#F2F2F7;--ios-sep:rgba(60,60,67,.18);--ios-2:#8A8A8E;--ios-fill:rgba(120,120,128,.14);
+}
+body{background:linear-gradient(180deg,#FBFBFD,#F0F0F3)}
+.topbar h1{font-family:var(--sf);font-size:18px;font-weight:600;letter-spacing:-.01em;color:#1D1D1F}
+.topbar h1 small{font-size:13px;font-weight:400;color:#86868B;margin-left:10px}
+.tbtn{height:30px;padding:0 11px;border-radius:6px;background:#fff;box-shadow:none;border:1px solid rgba(55,53,47,.16);font-size:13px;font-weight:500;color:#37352F}
+.tbtn:hover{background:#F7F7F5}
+.tbtn[aria-pressed="false"]{color:rgba(55,53,47,.5)}
+.label{margin-top:24px;font-family:var(--sf);font-size:12px;font-weight:400;color:#86868B;text-align:center}
+.label b{display:block;font-size:14px;font-weight:600;color:#1D1D1F;margin-bottom:2px}
+.homebtn-label{color:#A1A1A6;font-weight:500}
+
+/* ---------- 手机 · iOS ---------- */
+.col-phone{position:absolute;left:668px;top:84px;width:330px;height:800px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.phone{position:relative;width:322px;height:678px;border-radius:56px;padding:11px;
+  background:linear-gradient(150deg,#5b5b60 0%,#2a2a2d 18%,#1b1b1d 50%,#2c2c2f 85%,#56565b 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),inset 0 0 0 5px #0d0d0e,0 40px 70px -30px rgba(0,0,0,.45),0 14px 24px -14px rgba(0,0,0,.35)}
+.pbtn{position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#2a2a2d,#5a5a5f)}
+.pscreen{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:var(--ios-bg);isolation:isolate;font-family:var(--sf);color:#000}
+.island{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:92px;height:27px;border-radius:14px;background:#000;z-index:70}
+.pstatus{position:absolute;left:0;right:0;top:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:2px 22px 0 36px;font-size:13px;font-weight:600;letter-spacing:-.01em;z-index:65;color:#000;font-variant-numeric:tabular-nums}
+.sicons{display:flex;align-items:center;gap:5px}
+.sicons svg{display:block;fill:currentColor}
+.s-sig{width:16px;height:10px}.s-wifi{width:14px;height:10px}.s-bat{width:23px;height:11px}
+.phone.dark .pstatus{color:#fff}
+.homebar{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:104px;height:4px;border-radius:3px;background:#000;z-index:70}
+.phone.dark .homebar{background:#fff}
+.pview{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.phone[data-view="home"] .v-home,.phone[data-view="viewing"] .v-view,.phone[data-view="call"] .v-call,
+.phone[data-view="incoming"] .v-in,.phone[data-view="outgoing"] .v-in,.phone[data-view="paused"] .v-paused{opacity:1;visibility:visible}
+.pvid{position:absolute;inset:0;overflow:hidden}
+.chev{width:8px;height:13px;flex:none;color:#C4C4C7}
+.back svg{width:11px;height:18px}
+
+/* 首页：大标题 + 分组列表 */
+.v-home .scroll{position:absolute;inset:0;overflow-y:auto;padding:80px 0 30px;scrollbar-width:none}
+.v-home .scroll::-webkit-scrollbar{display:none}
+/* 导航栏：固定在状态栏下；大标题随内容滚动，滚上去后收进导航栏 */
+.v-home::before{content:"";position:absolute;left:0;right:0;top:0;height:80px;background:rgba(249,249,249,.88);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 rgba(0,0,0,.2);z-index:4;opacity:0;transition:opacity .2s}
+.v-home.scrolled::before{opacity:1}
+.navbar{position:absolute;left:0;right:0;top:46px;height:34px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 14px;z-index:5}
+.navbar .inline{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;opacity:0;transition:opacity .2s}
+.v-home.scrolled .navbar .inline{opacity:1}
+.nbtn{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:rgba(120,120,128,.12);color:#1C1C1E}
+.nbtn svg{width:13px;height:13px;fill:currentColor}
+.lt{padding:0 14px 10px}
+.lt h2{font-size:26px;font-weight:700;letter-spacing:.005em;line-height:32px}
+.grp{margin:0 14px}
+.sh{padding-left:30px}
+.grp{margin:0 12px;background:#fff;border-radius:11px;overflow:hidden}
+.sh{padding:18px 28px 6px;font-size:10.5px;font-weight:400;color:var(--ios-2);letter-spacing:.02em}
+.foot{padding:6px 28px 0;font-size:10.5px;line-height:1.45;color:var(--ios-2)}
+.dev-row{display:flex;align-items:center;gap:10px;padding:12px 12px 11px}
+.mini{position:relative;flex:none;width:40px;height:36px;border-radius:10px;background:radial-gradient(120% 100% at 50% 40%,#FFF6EC,#F7D9C2);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.mini i{position:absolute;top:10px;width:5px;height:14px;border-radius:3px;background:#C9721C}
+.mini i:first-child{left:12px}.mini i:last-child{right:12px}
+.dev-row .tx{flex:1;min-width:0}
+.dev-row b{display:block;font-size:14px;font-weight:600}
+.dev-row span{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:11.5px;color:var(--ios-2)}
+.dev-row em{font-style:normal}
+.dot{width:6px;height:6px;border-radius:50%;background:#34C759}
+.dev-acts{display:flex;gap:8px;padding:0 12px 12px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:34px;border-radius:10px;font-size:13px;font-weight:600;letter-spacing:-.01em;transition:opacity .15s}
+.btn svg{width:15px;height:15px;fill:currentColor}
+.btn.fill{background:var(--tint);color:#fff}
+.btn.gray{background:var(--ios-fill);color:#1C1C1E}
+.btn:active{opacity:.55}
+.row{position:relative;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px}
+.row+.row::before{content:"";position:absolute;left:54px;right:0;top:0;height:.5px;background:var(--ios-sep)}
+.row .av{width:32px;height:32px;flex:none}
+.row .tx{flex:1;min-width:0;padding:7px 0}
+.row b{display:block;font-size:13.5px;font-weight:400;line-height:1.3}
+.row .tx span{display:block;margin-top:1px;font-size:11px;color:var(--ios-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{flex:none;font-size:11.5px;color:var(--ios-2)}
+#log .row b{font-size:12.5px}
+#log .row+.row::before{left:50px}
+.ico{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:7px;background:#8E8E93;color:#fff}
+.ico svg{width:15px;height:15px;fill:currentColor}
+.ico.warn{background:#FF3B30}
+.row.new{animation:newlog 1.4s ease-out}
+@keyframes newlog{from{background:#E5E5EA}}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:74px;display:flex;justify-content:space-around;padding-top:7px;background:rgba(249,249,249,.92);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 rgba(0,0,0,.2);z-index:5}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;width:70px;font-size:9.5px;font-weight:500;color:#999}
+.tabbar svg{width:22px;height:22px;fill:currentColor}
+.tabbar a.on{color:var(--tint)}
+
+/* 查看 / 通话 / 来电 */
+.v-view,.v-call,.v-in{background:#000;color:#fff}
+.v-view::before,.v-call::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(rgba(0,0,0,.5),transparent);z-index:1}
+.v-view::after,.v-call::after{content:"";position:absolute;left:0;right:0;bottom:0;height:180px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:1}
+.vtop{position:absolute;left:0;right:0;top:46px;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 6px;z-index:3}
+.back{display:flex;align-items:center;gap:3px;height:32px;padding:0 4px;font-size:15px;color:#fff}
+.vtitle{text-align:center;line-height:1.25}
+.vtitle b{display:block;font-size:14px;font-weight:600}
+.vtitle span{font-size:10.5px;opacity:.75}
+.vpill{position:absolute;left:50%;top:94px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;padding:5px 11px;border-radius:14px;background:rgba(30,30,30,.42);backdrop-filter:blur(16px);font-size:11px;font-weight:500;z-index:3}
+.vpill svg{width:14px;height:14px;fill:currentColor}
+.vctl{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:56px;z-index:3}
+.cb{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;font-weight:500;color:#fff}
+.cb i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);backdrop-filter:blur(16px)}
+.cb i.w{background:#fff;color:#000}
+.cb i.r{background:#FF3B30}
+.cb svg{width:22px;height:22px;fill:currentColor}
+.ctop{position:absolute;left:16px;top:52px;z-index:3;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ctop b{display:block;font-size:17px;font-weight:600}
+.ctop span{font-size:12px;opacity:.85;font-variant-numeric:tabular-nums}
+.ppip{position:absolute;right:12px;top:52px;width:84px;height:120px;border-radius:14px;overflow:hidden;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.cbar{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;height:64px;padding:0 14px;gap:16px;display:flex;align-items:center;justify-content:center;border-radius:24px;background:rgba(60,60,60,.42);backdrop-filter:saturate(160%) blur(24px);z-index:3}
+.cbar button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff}
+.cbar button.end{background:#FF3B30}
+.cbar button[aria-pressed="true"]{background:#fff;color:#1C1C1E}
+.v-call.selfoff .ppip{opacity:0}
+.ppip{transition:opacity .25s}
+.cbar svg{width:21px;height:21px;fill:currentColor}
+.v-in .pvid{filter:blur(26px) brightness(.6) saturate(1.3);transform:scale(1.25)}
+.in-top{position:absolute;left:0;right:0;top:76px;text-align:center;z-index:2}
+.in-top span{display:block;font-size:12.5px;opacity:.75}
+.in-top b{display:block;margin-top:2px;font-size:30px;font-weight:400;letter-spacing:.01em}
+.in-av{position:absolute;left:50%;top:176px;transform:translateX(-50%);z-index:2}
+.in-av .av{width:92px;height:92px}
+.in-btns{position:absolute;left:0;right:0;bottom:62px;display:flex;justify-content:space-between;padding:0 40px;z-index:3}
+.in-btns button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:#fff}
+.in-btns i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%}
+.in-btns svg{width:28px;height:28px;fill:currentColor}
+.in-btns .no i{background:#FF3B30}.in-btns .yes i{background:#34C759}
+.phone[data-view="outgoing"] .in-btns{justify-content:center}
+.phone[data-view="outgoing"] .in-btns .yes{display:none}
+
+/* 画面已关闭 */
+.v-paused{background:var(--ios-bg)}
+.v-paused .back{color:var(--tint)}
+.empty{position:absolute;left:28px;right:28px;top:196px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.empty>svg{width:54px;height:54px;color:#AEAEB2}
+.empty b{margin-top:14px;font-size:17px;font-weight:600}
+.empty span{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--ios-2)}
+.empty .btn{flex:none;margin-top:20px;padding:0 24px}
+
+/* 系统弹窗 & 通知横幅 */
+.alert-wrap{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.28);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.alert-wrap.show{opacity:1;visibility:visible}
+.alert{width:232px;overflow:hidden;border-radius:14px;background:rgba(242,242,242,.9);backdrop-filter:saturate(180%) blur(24px);text-align:center;color:#000;transform:scale(1.12);transition:transform .32s cubic-bezier(.2,.9,.3,1.15)}
+.alert-wrap.show .alert{transform:none}
+.alert .av{width:44px;height:44px;margin:16px auto 0}
+.alert b{display:block;margin-top:10px;padding:0 16px;font-size:14px;font-weight:600}
+.alert span{display:block;margin-top:3px;padding:0 16px 14px;font-size:11.5px;line-height:1.4}
+.abtns{display:flex;border-top:.5px solid rgba(60,60,67,.29)}
+.abtns button{flex:1;height:38px;font-size:14px;color:var(--tint)}
+.abtns button+button{border-left:.5px solid rgba(60,60,67,.29)}
+.abtns .def{font-weight:600}
+.banner{position:absolute;left:8px;right:8px;top:48px;z-index:68;display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border-radius:18px;background:rgba(246,246,246,.86);backdrop-filter:saturate(180%) blur(22px);box-shadow:0 8px 28px rgba(0,0,0,.18);color:#000;
+  transform:translateY(-140%);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.1),opacity .3s}
+.banner.show{transform:none;opacity:1}
+.bicon{width:30px;height:30px;flex:none;border-radius:7px}
+.btx{flex:1;min-width:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between}
+.bh b{font-size:12.5px;font-weight:600}
+.bh time{font-size:11px;color:#7C7C80}
+.btx span{display:block;margin-top:1px;font-size:12.5px;line-height:1.35}
+
+/* ---------- 儿童手表 · watchOS ---------- */
+.col-watch{position:absolute;left:1018px;top:84px;width:244px;height:800px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.watch{position:relative;width:206px;height:480px;display:flex;align-items:center;justify-content:center}
+.band{position:absolute;left:50%;transform:translateX(-50%);width:146px;height:150px;background:linear-gradient(90deg,#6E7F97,#8B9CB3 30%,#8B9CB3 70%,#6E7F97)}
+.band.t{top:0;border-radius:22px 22px 4px 4px}
+.band.b{bottom:0;border-radius:4px 4px 22px 22px}
+.band.b::after{content:"";position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#5D6D84;box-shadow:0 -16px 0 #5D6D84,0 -32px 0 #5D6D84,0 -48px 0 #5D6D84}
+.case{position:relative;z-index:2;width:196px;height:236px;border-radius:52px;padding:6px;background:linear-gradient(145deg,#E7E8EA,#A9ABB1 45%,#D4D5D8 75%,#9B9DA3);box-shadow:0 22px 40px -18px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.5)}
+.crown{position:absolute;right:-9px;top:52px;width:11px;height:34px;border-radius:4px;background:repeating-linear-gradient(180deg,#BABCC1 0 2px,#8E9096 2px 3px);box-shadow:inset -1px 0 0 rgba(0,0,0,.2)}
+.sidebtn{position:absolute;right:-5px;top:112px;width:6px;height:46px;border-radius:3px;background:linear-gradient(90deg,#9A9CA2,#C9CACD)}
+.wscreen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:46px;background:#000;color:#fff;isolation:isolate;font-family:var(--sf)}
+.wv{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.watch[data-view="home"] .w-home,.watch[data-view="incoming"] .w-in,.watch[data-view="outgoing"] .w-in,.watch[data-view="call"] .w-call{opacity:1;visibility:visible}
+.wh{position:absolute;left:18px;right:20px;top:14px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;z-index:3;font-variant-numeric:tabular-nums}
+.wh b{font-weight:600;color:var(--tint)}
+.w-home{display:flex;flex-direction:column;gap:5px;padding:40px 10px 10px}
+.wcell{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:14px;background:#222224;color:#fff;text-align:left}
+.wcell .av{width:28px;height:28px;flex:none}
+.wcell b{display:block;font-size:13.5px;font-weight:600;line-height:1.2}
+.wcell span{font-size:11px;color:#9A9AA0}
+.wcell.main{padding:10px}
+.wcell.main .av{width:36px;height:36px}
+.wcell .wvi{width:18px;height:18px;margin-left:auto;color:#34C759;fill:currentColor;flex:none}
+.wmain{position:absolute;left:0;right:0;top:40px;bottom:14px;display:flex;flex-direction:column;align-items:center;color:#fff}
+.wmain .av{width:72px;height:72px}
+.wmain b{margin-top:7px;font-size:17px;font-weight:600}
+.wpill{display:grid;place-items:center;margin-top:9px;width:118px;height:36px;border-radius:18px;background:#34C759}
+.wpill svg{width:20px;height:20px;fill:#fff}
+.wmain:active .wpill{opacity:.7}
+.av.ini{display:grid;place-items:center;background:#5A5A5F;font-size:12px;font-weight:600;color:#fff}
+.w-in .wbg{display:none}
+.w-in .wh b{color:#9A9AA0;font-weight:500}
+.w-in .inner{position:absolute;left:0;right:0;top:46px;display:flex;flex-direction:column;align-items:center}
+.w-in .inner .av{width:66px;height:66px}
+.w-in .inner b{margin-top:8px;font-size:17px;font-weight:600}
+.w-btns{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:30px;z-index:3}
+.w-btns button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#fff}
+.w-btns svg{width:22px;height:22px;fill:currentColor}
+.w-btns .no{background:#FF3B30}.w-btns .yes{background:#34C759}
+.watch[data-view="outgoing"] .w-btns .yes{display:none}
+.wctop{position:absolute;left:20px;right:22px;top:14px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+.whang{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#FF3B30;color:#fff;z-index:2}
+.whang svg{width:20px;height:20px;fill:currentColor}
+
+/* ---------- 控制台 · Notion ---------- */
+.ctrl{position:absolute;left:1284px;top:84px;width:290px;height:796px;display:flex;flex-direction:column;padding:16px 14px;border-radius:10px;background:#fff;color:#37352F;
+  box-shadow:rgba(15,15,15,.05) 0 0 0 1px,rgba(15,15,15,.07) 0 3px 8px,rgba(15,15,15,.06) 0 12px 28px;
+  font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,"PingFang SC","Microsoft YaHei UI",sans-serif}
+.ctrl h3{padding:0 4px;font-size:11.5px;font-weight:500;letter-spacing:0;color:rgba(55,53,47,.55)}
+.next{margin-top:8px;padding:12px;border-radius:6px;background:#F7F7F5}
+.next .no{font-size:12px;font-weight:500;color:rgba(55,53,47,.6)}
+.next .tx{margin-top:4px;min-height:42px;font-size:15px;font-weight:600;line-height:1.4}
+.next button{margin-top:10px;width:100%;height:32px;border-radius:6px;background:#37352F;color:#fff;font-size:13.5px;font-weight:500;box-shadow:none}
+.next button:hover{background:#26251F}
+.next button:disabled{background:rgba(55,53,47,.16);cursor:default}
+.steps{margin-top:8px;flex:1;min-height:0;overflow-y:auto;list-style:none;scrollbar-width:thin}
+.steps li{display:flex;align-items:flex-start;gap:7px;padding:4px 6px;border-radius:4px;font-size:13px;font-weight:400;line-height:1.5;color:#37352F;cursor:pointer}
+.steps li:hover{background:rgba(55,53,47,.06)}
+.steps li .n{flex:none;display:grid;place-items:center;width:14px;height:14px;margin-top:3px;border-radius:3px;background:none;box-shadow:inset 0 0 0 1.5px rgba(55,53,47,.42);font-size:0;color:#fff}
+.steps li.done .n{background:#2383E2;box-shadow:none;font-size:10px;font-weight:700}
+.steps li.done .tx{color:rgba(55,53,47,.45);text-decoration:line-through;text-decoration-color:rgba(55,53,47,.25)}
+.steps li.done{color:inherit}
+.steps li.cur{background:rgba(55,53,47,.06);color:#37352F}
+.steps li.cur .n{background:none;color:#fff}
+.steps li.cur .tx{font-weight:600}
+.steps li .w{flex:none;padding:0 6px;border-radius:3px;background:rgba(227,226,224,.8);color:#32302C;font-size:11.5px;font-weight:400;line-height:20px}
+.steps .t-dad{background:#D3E5EF;color:#183347}.steps .t-nai{background:#FADEC9;color:#49290E}.steps .t-da{background:#DBEDDB;color:#1C3829}.steps .t-kid{background:#E8DEEE;color:#412454}.steps .t-carer{background:#E3E2E0;color:#32302C}
+.seg{display:flex;margin-top:8px;padding:2px;border-radius:6px;background:rgba(55,53,47,.06)}
+.seg button{flex:1;height:28px;border-radius:4px;font-size:12.5px;font-weight:500;color:rgba(55,53,47,.65)}
+.seg button[aria-pressed="true"]{background:#fff;color:#37352F;box-shadow:rgba(15,15,15,.1) 0 0 0 1px,rgba(15,15,15,.08) 0 2px 4px}
+.seg button small{font-weight:400;color:rgba(55,53,47,.5)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chips button{padding:2px 8px;border-radius:4px;background:rgba(227,226,224,.6);color:#32302C;font-size:12.5px;font-weight:400;line-height:20px}
+.chips button:hover{background:#E3E2E0}
+.say{display:flex;gap:6px;margin-top:10px}
+.say input{flex:1;min-width:0;height:32px;padding:0 10px;border-radius:6px;border:1px solid rgba(55,53,47,.16);background:rgba(242,241,238,.6);font:inherit;font-size:13px;color:#37352F;outline:none}
+.say input:focus{border-color:rgba(35,131,226,.57);box-shadow:0 0 0 3px rgba(35,131,226,.2);background:#fff}
+.say button{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:6px;background:#37352F;color:#fff}
+.say button svg{width:16px;height:16px;fill:currentColor}
+.say button.mic{background:#fff;border:1px solid rgba(55,53,47,.16);color:#37352F}
+.say button.mic.on{background:#E03E3E;border-color:#E03E3E;color:#fff;animation:pulse 1s infinite}
+.cmsg{margin-top:8px;min-height:18px;font-size:12px;font-weight:400;color:rgba(55,53,47,.55)}
+.keys{margin-top:4px;font-size:11.5px;font-weight:400;color:rgba(55,53,47,.5)}
+.keys kbd{padding:0 4px;border-radius:3px;border:1px solid rgba(55,53,47,.2);background:#fff;box-shadow:0 1px 0 rgba(55,53,47,.16);font:inherit;font-size:11px}
+.sep{height:1px;margin:12px 0 10px;background:rgba(55,53,47,.09)}
+
+/* ================= 第三版：真实外壳 ================= */
+body{background:radial-gradient(90% 75% at 50% 38%,#FCFAF7 0%,#F2EDE6 58%,#E7E0D6 100%)}
+.col-device{left:116px;top:92px;height:740px}
+.col-phone{left:822px;top:92px;height:740px}
+.col-watch{left:1250px;top:92px;height:740px}
+.label{margin-top:20px}
+
+/* iPhone：原色钛金属中框 + 黑色玻璃边 + 玻璃反光 */
+.phone{width:322px;height:678px;border-radius:58px;padding:3.5px;
+  background:linear-gradient(135deg,#F3F0EB 0%,#BDB7AD 9%,#E7E3DC 20%,#A6A096 46%,#D9D4CC 72%,#F5F2ED 88%,#B2ACA2 100%);
+  box-shadow:inset 0 0 0 .6px rgba(255,255,255,.75),inset 0 0 1.5px .7px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.14),0 24px 40px -16px rgba(70,50,30,.38),0 56px 90px -44px rgba(70,50,30,.34)}
+.pbez{width:100%;height:100%;border-radius:54.5px;padding:8px;background:#050505;box-shadow:inset 0 0 0 1px #1c1c1c}
+.pscreen{border-radius:47px}
+.pscreen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:90;
+  background:linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 26%,rgba(255,255,255,0) 40%)}
+.pbtn{width:3.5px;border-radius:2px;background:linear-gradient(90deg,#8F897F,#ECE8E1 45%,#A8A297);box-shadow:0 0 0 .5px rgba(0,0,0,.18)}
+.pband{position:absolute;width:3.5px;height:5px;background:rgba(0,0,0,.18)}
+
+/* Apple Watch：银色铝金属表壳 + 白色运动表带 */
+.watch{width:210px;height:500px}
+.band{width:140px;height:162px;
+  background:linear-gradient(90deg,#D6D3CC 0%,#ECEAE5 9%,#F7F6F2 28%,#FBFAF8 50%,#F4F2EE 72%,#E7E4DE 91%,#D1CEC7 100%);
+  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
+.band.t{border-radius:34px 34px 6px 6px}
+.band.b{border-radius:6px 6px 34px 34px}
+.band.t::before,.band.b::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.band.t::before{background:linear-gradient(180deg,rgba(80,60,40,.10),transparent 45%,rgba(0,0,0,.06) 96%)}
+.band.b::before{background:linear-gradient(0deg,rgba(80,60,40,.10),transparent 45%,rgba(0,0,0,.06) 96%)}
+.band.t::after{content:"";position:absolute;left:50%;top:22px;width:7px;height:7px;border-radius:50%;transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 35%,#fff,#C3C6CB 55%,#8D9096);box-shadow:0 1px 1.5px rgba(0,0,0,.3)}
+.band.b::after{content:"";position:absolute;left:50%;bottom:20px;width:8px;height:86px;transform:translateX(-50%);border-radius:0;box-shadow:none;
+  background:radial-gradient(circle at 50% 50%,#B3AEA6 0,#CFCBC4 1.6px,transparent 2.6px) 0 0/8px 12px repeat-y}
+.case{width:198px;height:238px;border-radius:54px;padding:5px;
+  background:linear-gradient(160deg,#FAFBFC 0%,#DADCDF 16%,#BFC2C7 44%,#E5E7EA 70%,#A9ACB2 100%);
+  box-shadow:inset 0 0 0 .6px rgba(255,255,255,.95),inset 0 -2px 3px rgba(0,0,0,.18),0 2px 3px rgba(0,0,0,.14),0 26px 42px -18px rgba(70,50,30,.42)}
+.wscreen{border-radius:49px}
+.wscreen::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 6px #000;z-index:9;pointer-events:none}
+.wscreen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:10;
+  background:linear-gradient(125deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.03) 30%,transparent 46%)}
+.crown{right:-10px;top:50px;width:12px;height:36px;border-radius:5px;
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,.17) 0 1px,transparent 1px 2.6px),linear-gradient(90deg,#9C9FA5,#F0F2F4 45%,#B5B8BD);
+  box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sidebtn{right:-4px;top:116px;width:5px;height:48px;border-radius:3px;background:linear-gradient(90deg,#A7AAB0,#E8EAEC 60%,#BFC2C6);box-shadow:0 1px 1px rgba(0,0,0,.2)}
+
+/* ================= 引导 ================= */
+#guide{position:absolute;inset:0;z-index:100;pointer-events:none;font-family:var(--sf)}
+#links{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:visible}
+.lk{fill:none;stroke:var(--tint);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 9;animation:lkflow .5s linear infinite}
+@keyframes lkflow{to{stroke-dashoffset:-10}}
+.lkdot{fill:var(--tint)}
+.lkend{fill:#fff;stroke:var(--tint);stroke-width:2.5}
+.lkg{transition:opacity .5s}
+.lklabel{position:absolute;transform:translate(-50%,-50%);padding:5px 11px;border-radius:13px;background:#fff;color:#1D1D1F;font-size:12.5px;font-weight:600;white-space:nowrap;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 6px 16px rgba(60,40,20,.16);transition:opacity .5s}
+.gpill{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 8px;border-radius:26px;
+  background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 10px 30px rgba(60,40,20,.14);
+  pointer-events:auto;white-space:nowrap;transition:opacity .3s,transform .3s}
+.gpill.hide{opacity:0;transform:translate(-50%,10px);pointer-events:none}
+.gnum{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1D1D1F;color:#fff;font-size:15px;font-weight:600;flex:none}
+.gtx{min-width:220px}
+.gtx b{display:block;font-size:14.5px;font-weight:600;color:#1D1D1F;line-height:1.25}
+.gtx span{font-size:12.5px;color:#6E6E73}
+.gprog{display:flex;gap:4px;margin:0 4px}
+.gprog i{width:6px;height:6px;border-radius:50%;background:#D2D2D7}
+.gprog i.done{background:#86868B}
+.gprog i.on{width:16px;border-radius:3px;background:#1D1D1F}
+.gbtn{height:34px;padding:0 15px;border-radius:17px;background:rgba(0,0,0,.06);color:#1D1D1F;font-size:13px;font-weight:500}
+.gbtn:hover{background:rgba(0,0,0,.1)}
+.gbtn.x{width:34px;padding:0;display:grid;place-items:center;color:#6E6E73}
+.hot{position:absolute;opacity:0;transition:opacity .25s;pointer-events:none}
+.hot.show{opacity:1}
+.hot::before{content:"";position:absolute;inset:-6px;border-radius:inherit;border:2.5px solid var(--tint);animation:hotp 1.5s ease-out infinite}
+@keyframes hotp{0%{box-shadow:0 0 0 0 rgba(226,112,42,.5)}75%,100%{box-shadow:0 0 0 14px rgba(226,112,42,0)}}
+.tip{position:absolute;display:flex;align-items:center;gap:7px;padding:5px 13px 5px 5px;border-radius:18px;background:#1D1D1F;color:#fff;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.tip i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tint);font-style:normal;font-size:12.5px;font-weight:700}
+.hot.right .tip{left:calc(100% + 18px);top:50%;transform:translateY(-50%)}
+.hot.left .tip{right:calc(100% + 18px);top:50%;transform:translateY(-50%)}
+.hot.below .tip{top:calc(100% + 16px);left:50%;transform:translateX(-50%)}
+.hot.above .tip{bottom:calc(100% + 16px);left:50%;transform:translateX(-50%)}
+
+/* 替人说话的气泡 */
+.vcard{position:absolute;left:50%;top:-74px;transform:translate(-50%,8px);z-index:6;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 7px;border-radius:30px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(16px);box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 12px 30px rgba(60,40,20,.18);font-family:var(--sf);white-space:nowrap;
+  opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s}
+.vcard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.vcard::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:rgba(255,255,255,.92)}
+.vcard .av{width:40px;height:40px;flex:none}
+.ph.ini,.av .ini{display:grid;place-items:center;background:#8E8E93;color:#fff;font-size:15px;font-weight:600}
+.vct{text-align:left;line-height:1.3}
+.vct span{display:block;font-size:11.5px;color:#6E6E73}
+.vct b{font-size:16px;font-weight:600;color:#1D1D1F}
+.vmic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--tint);color:#fff;margin-left:6px;flex:none}
+.vmic svg{width:18px;height:18px;fill:currentColor}
+
+/* 对哆来说（自由体验） */
+.saybtn{position:absolute;right:28px;bottom:26px;z-index:101;display:flex;align-items:center;gap:7px;height:38px;padding:0 16px 0 12px;border-radius:19px;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 8px 24px rgba(60,40,20,.12);font-family:var(--sf);font-size:13.5px;font-weight:500;color:#1D1D1F}
+.saybtn svg{width:17px;height:17px;fill:currentColor}
+.saypop{position:absolute;right:28px;bottom:76px;z-index:101;width:300px;padding:14px;border-radius:14px;background:#fff;color:#37352F;
+  box-shadow:rgba(15,15,15,.05) 0 0 0 1px,rgba(15,15,15,.1) 0 5px 12px,rgba(15,15,15,.12) 0 15px 40px;
+  font-family:ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+  opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+.saypop.show{opacity:1;visibility:visible;transform:none}
+.saypop h3{padding:0 2px;font-size:11.5px;font-weight:500;color:rgba(55,53,47,.55)}
+.saypop h3+.seg,.saypop h3+.chips{margin-top:6px}
+.saypop .gap{height:12px}
+
+/* ================= 第四版：主角设备 + 角色引导 ================= */
+/* 哆来设备：更厚实的哑光白外壳 + 舞台光 */
+.col-device{isolation:isolate;top:100px}
+.col-device::before{content:"";position:absolute;left:50%;top:44%;width:900px;height:760px;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,226,196,.95) 0%,rgba(255,232,210,.55) 45%,rgba(255,236,214,0) 100%)}
+.head{border-radius:78px;padding:18px;
+  background:linear-gradient(158deg,#FFFFFF 0%,#FAF8F5 26%,#EEE9E3 66%,#DED7CF 100%);
+  box-shadow:inset 0 2px 1px #fff,inset 3px 0 4px rgba(255,255,255,.7),inset 0 -5px 8px rgba(120,85,50,.13),
+    0 0 0 1px rgba(110,78,48,.13),0 2px 3px rgba(110,78,48,.14),0 28px 46px -14px rgba(120,76,36,.38),0 70px 110px -46px rgba(120,76,36,.42)}
+.screen{width:564px;height:494px;border-radius:60px;box-shadow:0 0 0 2.5px #E2DBD2,0 0 0 3.5px rgba(120,88,58,.16),inset 0 0 22px rgba(214,130,64,.16)}
+.cam{top:3px}
+.base{background:linear-gradient(172deg,#FFFFFF 4%,#F5F1EC 42%,#E4DDD4 84%,#D6CEC4 100%);
+  box-shadow:inset 0 2px 1px #fff,inset -12px -18px 30px rgba(120,85,50,.13),0 0 0 1px rgba(110,78,48,.10),0 26px 38px -14px rgba(120,76,36,.36)}
+.floor{width:540px;height:56px;bottom:-26px;background:radial-gradient(closest-side,rgba(110,68,30,.36),rgba(110,68,30,0));filter:blur(5px)}
+.col-device .label b{font-size:16px}
+/* 次要设备缩小 */
+.phone,.watch{transform:scale(.88)}
+.col-phone .label,.col-watch .label{margin-top:-18px}
+
+/* 聚焦：当前操作的设备亮，其余变暗 */
+.col-device,.col-phone,.col-watch{transition:opacity .5s,filter .5s}
+.dim{opacity:.32;filter:saturate(.5)}
+
+/* 角色卡 */
+.role{position:absolute;z-index:3;display:flex;align-items:center;gap:11px;padding:8px 16px 8px 8px;border-radius:32px;background:#fff;white-space:nowrap;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 14px 34px rgba(80,50,20,.20);transform:translate(-50%,-100%);pointer-events:auto;
+  transition:left .5s cubic-bezier(.3,1,.4,1),top .5s cubic-bezier(.3,1,.4,1),opacity .3s}
+.role.hide{opacity:0;pointer-events:none}
+.role::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 2px rgba(0,0,0,.04)}
+.role .av{width:44px;height:44px;flex:none}
+.rt{line-height:1.3}
+.rt span{display:block;font-size:12px;color:#6E6E73}
+.rt span em{font-style:normal;font-weight:600;color:#1D1D1F}
+.rt b{font-size:16.5px;font-weight:600;color:#1D1D1F}
+.rmic{display:none;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--tint);color:#fff;margin-left:4px;flex:none}
+.rmic svg{width:19px;height:19px;fill:currentColor}
+.role.voice{cursor:pointer;padding-right:8px}
+.role.voice .rmic{display:grid}
+.role.voice:hover{box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 16px 38px rgba(80,50,20,.26)}
+.role.result{background:#1D1D1F}
+.role.result::after{background:#1D1D1F}
+.role.result .rt span{color:rgba(255,255,255,.6)}
+.role.result .rt b{color:#fff}
+.rck{display:none;place-items:center;width:44px;height:44px;border-radius:50%;background:#34C759;color:#fff;font-size:20px;font-weight:700;flex:none}
+.role.result .rck{display:grid}
+.role.result .av{display:none}
+.hot .tip{display:none}
+.hot.tap .tip{display:flex}
+
+/* 开场卡片 */
+.intro{position:absolute;inset:0;z-index:120;display:grid;place-items:center;background:rgba(246,241,235,.72);backdrop-filter:blur(10px);font-family:var(--sf);transition:opacity .4s,visibility .4s}
+.intro.hide{opacity:0;visibility:hidden}
+.icard{width:520px;padding:34px 36px 30px;border-radius:28px;background:#fff;text-align:center;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 30px 80px rgba(80,50,20,.22)}
+.icard .logo{width:56px;height:56px;border-radius:14px}
+.icard h2{margin-top:14px;font-size:26px;font-weight:700;color:#1D1D1F;letter-spacing:.01em}
+.icard p{margin-top:8px;font-size:15px;color:#6E6E73;line-height:1.55}
+.cast{display:flex;justify-content:center;gap:16px;margin-top:22px}
+.cast div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:#1D1D1F}
+.cast .av{width:54px;height:54px}
+.ibtns{display:flex;justify-content:center;gap:10px;margin-top:26px}
+.ibtns button{height:44px;padding:0 26px;border-radius:22px;font-size:15px;font-weight:600}
+.ibtns .go{background:#1D1D1F;color:#fff}
+.ibtns .go:hover{background:#000}
+.ibtns .free{background:rgba(0,0,0,.06);color:#1D1D1F}
+.gsc{font-size:14px;font-weight:600;color:#1D1D1F;min-width:96px}
+
+/* ================= 第五版：毛玻璃字幕引导 + 真实语音 ================= */
+.col-device{top:70px;height:720px}
+.col-phone{top:70px;height:720px}
+.col-watch{top:70px;height:720px}
+.col-device .label{margin-top:12px}
+.role,.gpill{display:none!important}
+#app.guiding .label{opacity:0;transition:opacity .3s}
+.label{transition:opacity .3s}
+
+/* 底部毛玻璃字幕 */
+.cap{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:880px;padding:12px 14px 12px 14px;border-radius:28px;pointer-events:auto;font-family:var(--sf);
+  background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.30));backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.3),0 20px 50px rgba(90,60,30,.18),0 2px 6px rgba(90,60,30,.08);
+  transition:opacity .35s,transform .35s}
+.cap.hide{opacity:0;transform:translate(-50%,16px);pointer-events:none}
+.cap-row{display:flex;align-items:center;gap:14px}
+.cap-step{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:56px;border-radius:18px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06)}
+.cap-step b{font-size:19px;font-weight:700;color:#1D1D1F;line-height:1.1;font-variant-numeric:tabular-nums}
+.cap-step span{font-size:10.5px;color:#86868B}
+.cap-tx{flex:1;min-width:0}
+.cap-tx .s{display:block;font-size:12px;font-weight:500;color:#86868B;letter-spacing:.02em}
+.cap-tx .m{display:block;margin-top:1px;font-size:21px;font-weight:600;color:#1D1D1F;line-height:1.35}
+.cap-tx em{font-style:normal;color:var(--tint)}
+.cap-tx q{quotes:none;color:var(--tint);font-weight:700}
+.cap-mic{display:none;position:relative;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;background:var(--tint);color:#fff;box-shadow:0 8px 20px rgba(226,112,42,.35)}
+.cap-mic svg{position:relative;z-index:2;width:26px;height:26px;fill:currentColor}
+.cap-mic .lv{position:absolute;inset:0;border-radius:50%;background:rgba(226,112,42,.28);transition:transform .08s}
+.cap.voice .cap-mic{display:grid}
+.cap.listening .cap-mic{background:#E2533F;box-shadow:0 8px 20px rgba(226,83,63,.35)}
+.cap-ctl{display:flex;gap:6px;flex:none}
+.cap-btn{height:32px;padding:0 13px;border-radius:16px;background:rgba(255,255,255,.65);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08);font-size:12.5px;font-weight:500;color:#1D1D1F}
+.cap-btn:hover{background:#fff}
+.cap-btn.x{width:32px;padding:0;color:#86868B}
+.cap-sub{display:none;margin:8px 0 0 78px;font-size:13px;color:#6E6E73}
+.cap-sub.show{display:block}
+.cap-sub button{color:var(--tint);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.cap.result .cap-step{background:#34C759}
+.cap.result .cap-step b,.cap.result .cap-step span{color:#fff}
+.cap-dots{display:flex;gap:3px;margin-top:6px;justify-content:center}
+.cap-dots i{width:4px;height:4px;border-radius:50%;background:rgba(0,0,0,.15)}
+.cap-dots i.done{background:rgba(0,0,0,.4)}.cap-dots i.on{background:var(--tint)}
+
+/* 目标处的小气泡（毛玻璃） */
+.tip{padding:6px 13px 6px 6px;background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(180%);color:#1D1D1F;border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 10px 26px rgba(80,50,20,.20),0 1px 3px rgba(0,0,0,.08)}
+.tip i{color:#fff}
+.tip::after{content:"";position:absolute;width:10px;height:10px;background:rgba(255,255,255,.9);transform:rotate(45deg)}
+.hot.below .tip::after{top:-5px;left:calc(50% - 5px)}
+.hot.above .tip::after{bottom:-5px;left:calc(50% - 5px)}
+.hot.right .tip::after{left:-5px;top:calc(50% - 5px)}
+.hot.left .tip::after{right:-5px;top:calc(50% - 5px)}
+.hot.voicehot .tip{display:flex}
+
+/* 开场卡片：麦克风 */
+.imic{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;padding:12px 14px;border-radius:16px;background:#F5F5F7}
+.imic button{display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:18px;background:var(--tint);color:#fff;font-size:14px;font-weight:600;flex:none}
+.imic button svg{width:16px;height:16px;fill:currentColor}
+.imic button.ok{background:#34C759}
+.imic span{font-size:12.5px;color:#6E6E73;text-align:left;line-height:1.45}
+.hands{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(55,53,47,.05);font-size:12.5px}
+.hands b{font-weight:600}
+.hands small{display:block;color:rgba(55,53,47,.55);font-size:11.5px}
+.sw{position:relative;width:36px;height:22px;border-radius:11px;background:rgba(55,53,47,.2);flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sw[aria-pressed="true"]{background:#34C759}
+.sw[aria-pressed="true"]::after{transform:translateX(14px)}
+</style>
+
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo"/></svg>
+    <h1>哆来 Doorlight</h1>
+    <div class="sp"></div>
+    <button class="tbtn" id="soundBtn" aria-pressed="true">语音播报</button>
+    <button class="tbtn" id="fsBtn">全屏</button>
+    <button class="tbtn" id="guideBtn">引导演示</button>
+    <button class="tbtn" id="resetBtn">重置</button>
+  </header>
+
+  <!-- 设备 -->
+  <section class="col-device">
+    <div class="device">
+      <div class="head">
+        <div class="cam" id="cam" data-open="false"><i class="lens"></i><i class="slider"></i><div class="cam-tip" id="camTip">遮挡盖已合上</div></div>
+        <div class="screen" id="screen" data-mode="idle" data-pos="center" data-exp="">
+          <div class="layer l-idle">
+            <div class="photo" id="photo"><div class="pic" id="photoPic"></div><b id="photoName"></b><span id="photoSub"></span></div>
+            <div class="idle-hint">叫一声「<em>哆来</em>」，就能找家人</div>
+          </div>
+          <div class="layer l-watch">
+            <div class="watch-banner"><div class="av" id="watchAv"></div><div><b>儿子正在看你</b><span><i></i>摄像头已打开</span></div></div>
+            <div class="hints"><div class="hint">说「<em>让我看看他</em>」视频</div><div class="hint">说「<em>现在别看了</em>」</div></div>
+            <div class="req-wait">正在请儿子打开摄像头 <span class="dots"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="layer l-ring">
+            <div class="ring-av"><div class="av" id="ringAv"></div></div>
+            <div class="ring-name" id="ringName"></div>
+            <div class="ring-sub" id="ringSub"></div>
+            <div class="ring-btns" id="ringBtns"></div>
+          </div>
+          <div class="layer l-call">
+            <div class="vid" id="callVid"></div>
+            <div class="pip" id="callPip"></div>
+            <div class="call-top"><div class="av" id="callAv"></div><b id="callName"></b><span id="callTimer">00:00</span></div>
+                        <button class="call-hang" id="devHang"><i><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg></i>挂断</button>
+          </div>
+          <div class="layer l-picker">
+            <h2>想谁了？</h2>
+            <div class="cards" id="cards"></div>
+                      </div>
+          <div class="layer l-notice" id="notice"><div class="tag" id="noticeTag"></div><b id="noticeTitle"></b><span id="noticeSub"></span></div>
+          <div class="status">
+            <div class="clock"><b id="clock">15:20</b><span id="date"></span></div>
+            <div class="campill" id="campill"><i></i><span>摄像头已遮挡</span></div>
+          </div>
+          <div class="face" id="face"><div class="eyes"><div class="eye l"><div class="pill"></div><div class="arc"></div></div><div class="eye r"><div class="pill"></div><div class="arc"></div></div></div></div>
+          <div class="vchip" id="vchip"><i></i><span></span></div>
+          <div class="wave"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="caption" id="caption">
+            <div class="utter"><span class="who" id="utterWho">奶奶</span><span class="txt" id="utterTxt"></span></div>
+            <div class="reply" id="reply"></div>
+          </div>
+        </div>
+      </div>
+      <div class="base">
+        <button class="homebtn" id="homeBtn" title="想家人键"><svg viewBox="0 0 40 40"><circle cx="14" cy="16" r="2.6" fill="#7a3305"/><circle cx="26" cy="16" r="2.6" fill="#7a3305"/><path d="M11 23q9 9 18 0" stroke="#7a3305" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
+                <div class="grille"></div>
+      </div>
+      <div class="floor"></div>
+    </div>
+    <div class="label"><b>奶奶家的哆来</b></div>
+  </section>
+
+  <!-- 手机 -->
+  <section class="col-phone">
+    <div class="phone" id="phone" data-view="home">
+      <i class="pbtn" style="left:-2px;top:116px;height:22px"></i>
+      <i class="pbtn" style="left:-2px;top:158px;height:44px"></i>
+      <i class="pbtn" style="left:-2px;top:212px;height:44px"></i>
+      <i class="pbtn" style="right:-2px;top:176px;height:68px"></i>
+      <div class="pbez"><div class="pscreen">
+        <div class="island"></div>
+        <div class="pstatus"><span id="pclock">15:20</span><span class="sicons"><svg class="s-sig" viewBox="0 0 17 11"><use href="#ic-signal"/></svg><svg class="s-wifi" viewBox="0 0 15 11"><use href="#ic-wifi"/></svg><svg class="s-bat" viewBox="0 0 25 12"><use href="#ic-battery"/></svg></span></div>
+
+        <div class="pview v-home">
+          <div class="navbar"><span class="inline">妈妈家</span></div>
+          <div class="scroll">
+            <div class="lt"><h2>妈妈家</h2></div>
+            <div class="grp">
+              <div class="dev-row"><div class="mini"><i></i><i></i></div><div class="tx"><b>哆来</b><span><i class="dot"></i><em id="pCamSt">在线 · 摄像头已遮挡</em></span></div></div>
+              <div class="dev-acts"><button class="btn fill" id="pView"><svg viewBox="0 0 24 24"><use href="#ic-eye"/></svg>看看妈妈</button><button class="btn gray" id="pCall"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg>视频通话</button></div>
+            </div>
+                        <div class="sh">家人</div>
+            <div class="grp" id="famList"></div>
+                        <div class="sh">动态</div>
+            <div class="grp" id="log"></div>
+          </div>
+        </div>
+
+        <div class="pview v-view">
+          <div class="pvid" id="pViewVid"></div>
+          <div class="vtop"><button class="back" id="pViewBack"><svg viewBox="0 0 11 18"><use href="#ic-back"/></svg>家</button><div class="vtitle"><b>客厅</b></div><span style="width:44px"></span></div>
+          <div class="vpill"><svg viewBox="0 0 24 24"><use href="#ic-eye"/></svg>妈妈知道你在看</div>
+          <div class="vctl"><button class="cb" id="pViewCall"><i class="w"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg></i>视频通话</button><button class="cb" id="pViewEnd"><i class="r"><svg viewBox="0 0 24 24"><use href="#ic-x"/></svg></i>结束</button></div>
+        </div>
+
+        <div class="pview v-call">
+          <div class="pvid" id="pCallVid"></div>
+          <div class="ctop"><b>妈妈</b><span id="pTimer">00:00</span></div>
+          <div class="ppip" id="pPip"></div>
+          <div class="cbar"><button class="tg" id="pMic" aria-pressed="false" title="静音"><svg viewBox="0 0 24 24"><use href="#ic-mic"/></svg></button><button class="tg" id="pCamBtn" aria-pressed="false" title="关闭摄像头"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg></button><button class="end" id="pHang"><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg></button></div>
+        </div>
+
+        <div class="pview v-in">
+          <div class="pvid" id="pInVid"></div>
+          <div class="in-top"><span id="pInSub">哆来视频通话…</span><b>妈妈</b></div>
+          <div class="in-av"><div class="av" id="pInAv"></div></div>
+          <div class="in-btns"><button class="no" id="pInNo"><i><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg></i><span id="pInNoTx">拒绝</span></button><button class="yes" id="pInYes"><i><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg></i>接受</button></div>
+        </div>
+
+        <div class="pview v-paused">
+          <div class="vtop"><button class="back" id="pBack"><svg viewBox="0 0 11 18"><use href="#ic-back"/></svg>家</button></div>
+          <div class="empty"><svg viewBox="0 0 24 24"><use href="#ic-camoff"/></svg><b>妈妈暂时关闭了画面</b><button class="btn gray" id="pBack2">好的</button></div>
+        </div>
+
+        <div class="alert-wrap" id="sheet"><div class="alert"><div class="av" id="sheetAv"></div><b>妈妈想看看你</b><span>打开摄像头，开始双向视频</span><div class="abtns"><button id="sheetNo">稍后</button><button class="def" id="sheetOk">打开摄像头</button></div></div></div>
+        <div class="banner" id="banner"><svg class="bicon" viewBox="0 0 100 100"><use href="#logo"/></svg><div class="btx"><div class="bh"><b id="bannerTitle">哆来</b><time>现在</time></div><span id="bannerText"></span></div></div>
+        <i class="homebar"></i>
+      </div></div>
+    </div>
+    <div class="label" id="phoneLabel"><b>爸爸的手机</b></div>
+  </section>
+
+  <!-- 儿童手表 -->
+  <section class="col-watch">
+    <div class="watch" id="watch" data-view="home">
+      <div class="band t"></div>
+      <div class="case"><i class="crown"></i><i class="sidebtn"></i>
+        <div class="wscreen">
+          <div class="wv w-home">
+            <div class="wh"><b>家人</b><span id="wclock">15:20</span></div><span id="wdate" hidden></span>
+            <button class="wmain" id="wCall"><div class="av" id="wGrandAv"></div><b>奶奶</b><span class="wpill"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg></span></button>
+          </div>
+          <div class="wv w-in">
+            <div class="wbg" id="wInBg"></div>
+            <div class="wh"><b id="wInSub">哆来视频</b><span id="wclock2">15:20</span></div>
+            <div class="inner"><div class="av" id="wInAv"></div><b>奶奶</b></div>
+            <div class="w-btns"><button class="no" id="wNo"><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg></button><button class="yes" id="wYes"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg></button></div>
+          </div>
+          <div class="wv w-call">
+            <div class="pvid" id="wCallVid"></div>
+            <div class="wctop"><b>奶奶</b><span id="wTimer">00:00</span></div>
+            <button class="whang" id="wHang"><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="band b"></div>
+    </div>
+    <div class="label"><b>小宝的手表</b></div>
+  </section>
+
+  <!-- 引导层 -->
+  <div id="guide">
+    <svg id="links" viewBox="0 0 1600 900"></svg>
+    <div class="hot" id="hot"><div class="tip"><i id="hotNum">1</i><span id="hotTx">点这里</span></div></div>
+    <div class="cap hide" id="cap">
+      <div class="cap-row">
+        <div class="cap-step"><b id="capNo">1</b><span id="capOf">/ 14</span></div>
+        <div class="cap-tx"><span class="s" id="capScene"></span><span class="m" id="capTx"></span></div>
+        <button class="cap-mic" id="capMic" title="点一下开始说话"><i class="lv" id="capLv"></i><svg viewBox="0 0 24 24"><use href="#ic-mic"/></svg></button>
+        <div class="cap-ctl"><button class="cap-btn" id="gnext">帮我点</button><button class="cap-btn x" id="gclose" title="关闭引导">✕</button></div>
+      </div>
+      <div class="cap-sub" id="capSub"></div>
+    </div>
+  </div>
+
+  <!-- 开场 -->
+  <div class="intro" id="intro">
+    <div class="icard">
+      <svg class="logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
+      <h2>跟着引导，体验一家人的一天</h2>
+      <p>你会轮流扮演下面这几个人。<br>亮着的设备就在你手里，点橙色圈起来的地方。</p>
+      <div class="cast" id="cast"></div>
+      <div class="imic"><button id="micAsk"><svg viewBox="0 0 24 24"><use href="#ic-mic"/></svg><span>开启麦克风</span></button><span id="micState">开启后，说话的环节可以真的开口说<br>（需联网，使用 Edge 或 Chrome）</span></div>
+      <div class="ibtns"><button class="free" id="introFree">自由体验</button><button class="go" id="introGo">开始体验</button></div>
+    </div>
+  </div>
+
+  <!-- 自由体验：对哆来说 -->
+  <button class="saybtn" id="sayBtn"><svg viewBox="0 0 24 24"><use href="#ic-mic"/></svg>对哆来说</button>
+  <div class="saypop" id="sayPop">
+    <h3>谁在说话</h3>
+    <div class="seg" id="seg"><button data-sp="grandma" aria-pressed="true">奶奶 <small>已登记</small></button><button data-sp="carer" aria-pressed="false">护工 <small>未登记</small></button></div>
+    <div class="gap"></div>
+    <h3>点一句，或自己说</h3>
+    <div class="chips" id="chips"></div>
+    <div class="hands"><div><b>免按键对话</b><small>一直在听，先叫「哆来」再说话；它说话时你可以随时打断</small></div><button class="sw" id="handsSw" aria-pressed="false" title="免按键对话"></button></div>
+    <form class="say" id="sayForm"><input id="sayInput" placeholder="对哆来说…" autocomplete="off"><button type="button" class="mic" id="micBtn" title="用麦克风说"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 6-6.9h-2Z"/></svg></button><button type="submit" title="说出来"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z"/></svg></button></form>
+    <div class="cmsg" id="cmsg"></div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="logo" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#FBF5EA"/><path d="M14 14h38a36 36 0 0 1 0 72H14z" fill="#EF7D2D"/><path d="M21 21h31a29 29 0 0 1 0 58H21z" fill="#FBF5EA"/><path d="M14 14 44 22v56L14 86z" fill="#EF7D2D"/><rect x="56" y="43" width="6" height="15" rx="3" fill="#4A2B1F"/><rect x="69" y="43" width="6" height="15" rx="3" fill="#4A2B1F"/></symbol>
+    <symbol id="ic-hang" viewBox="0 0 24 24"><path fill="currentColor" d="M12 9c-2.6 0-5 .5-7.3 1.6-.6.3-.9.9-.9 1.5v2.6c0 .7.6 1.2 1.3 1.1l3.2-.6c.6-.1 1-.6 1-1.2v-1.6c1.7-.5 3.7-.5 5.4 0V14c0 .6.4 1.1 1 1.2l3.2.6c.7.1 1.3-.4 1.3-1.1v-2.6c0-.6-.3-1.2-.9-1.5C17 9.5 14.6 9 12 9Z"/></symbol>
+    <symbol id="ic-video" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 6h9A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 2 15.5v-7A2.5 2.5 0 0 1 4.5 6Zm12.5 4.2 3.6-2.5c.6-.4 1.4 0 1.4.8v7c0 .8-.8 1.2-1.4.8L17 13.8v-3.6Z"/></symbol>
+    <symbol id="ic-camoff" viewBox="0 0 24 24"><path fill="currentColor" d="M17 10.2l3.6-2.5c.6-.4 1.4 0 1.4.8v7c0 .8-.8 1.2-1.4.8L17 13.8V15l-9-9h5.5A2.5 2.5 0 0 1 16 8.5ZM3.3 2.3 2 3.6l2.5 2.5A2.5 2.5 0 0 0 2 8.5v7A2.5 2.5 0 0 0 4.5 18h9c.5 0 .9-.1 1.3-.4l4.6 4.6 1.3-1.3L3.3 2.3Z"/></symbol>
+    <symbol id="ic-eye" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 5C6.6 5 2.8 9.4 1.5 12c1.3 2.6 5.1 7 10.5 7s9.2-4.4 10.5-7C21.2 9.4 17.4 5 12 5Zm0 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Z"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="ic-mic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 1 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Zm6-3.7a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.3a6 6 0 0 0 5-5.9Z"/></symbol>
+    <symbol id="ic-speaker" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9.5v5c0 .6.4 1 1 1h3l4.3 3.6c.7.5 1.7.1 1.7-.8V5.7c0-.9-1-1.3-1.7-.8L7 8.5H4c-.6 0-1 .4-1 1Zm13.3-2.6a1 1 0 0 0-.1 1.4 5.6 5.6 0 0 1 0 7.4 1 1 0 1 0 1.5 1.3 7.6 7.6 0 0 0 0-10 1 1 0 0 0-1.4-.1Z"/></symbol>
+    <symbol id="ic-flip" viewBox="0 0 24 24"><path fill="currentColor" d="M9.4 4h5.2l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.9l1.5-2Zm2.6 4.8a4.2 4.2 0 0 0-3.9 2.7H6.5l2.2 2.6 2.2-2.6H9.9a2.4 2.4 0 0 1 4.2-.6l1.3-1a4.2 4.2 0 0 0-3.4-1.1Zm3.3 2.5-2.2 2.6h1a2.4 2.4 0 0 1-4.2.6l-1.3 1a4.2 4.2 0 0 0 7.3-1.6h1.6l-2.2-2.6Z"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a1.6 1.6 0 0 1 1.6 1.6v5.8h5.8a1.6 1.6 0 1 1 0 3.2h-5.8v5.8a1.6 1.6 0 1 1-3.2 0v-5.8H4.6a1.6 1.6 0 1 1 0-3.2h5.8V4.6A1.6 1.6 0 0 1 12 3Z"/></symbol>
+    <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7 7 17"/></symbol>
+    <symbol id="ic-chev" viewBox="0 0 8 13"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1.5 1.5 6.5 6.5l-5 5"/></symbol>
+    <symbol id="ic-back" viewBox="0 0 11 18"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9.5 1.5 2 9l7.5 7.5"/></symbol>
+    <symbol id="ic-house" viewBox="0 0 24 24"><path fill="currentColor" d="M11.3 2.7a1 1 0 0 1 1.4 0l8.6 8.1c.6.6.2 1.7-.7 1.7H19V20a1.5 1.5 0 0 1-1.5 1.5H15V16a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.5H6.5A1.5 1.5 0 0 1 5 20v-7.5H3.4c-.9 0-1.3-1.1-.7-1.7l8.6-8.1Z"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 2.3a1 1 0 1 1-1.2 1.6l-3.6-2.6A1 1 0 0 1 11 12V7a1 1 0 1 1 2 0Z"/></symbol>
+    <symbol id="ic-person" viewBox="0 0 24 24"><path fill="currentColor" d="M12 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.6 0-8.5 2.4-8.5 5.6v.9c0 .8.7 1.5 1.5 1.5h14c.8 0 1.5-.7 1.5-1.5v-.9c0-3.2-3.9-5.6-8.5-5.6Z"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2 4.5 5v6.2c0 4.7 3.2 9 7.5 10.6 4.3-1.6 7.5-5.9 7.5-10.6V5L12 2.2Zm-1 5.3h2v6h-2v-6Zm0 7.5h2v2h-2v-2Z"/></symbol>
+    <symbol id="ic-signal" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.5" y="5" width="3" height="6" rx=".8" fill="currentColor"/><rect x="9" y="2.6" width="3" height="8.4" rx=".8" fill="currentColor"/><rect x="13.5" y="0" width="3" height="11" rx=".8" fill="currentColor"/></symbol>
+    <symbol id="ic-wifi" viewBox="0 0 15 11"><path fill="currentColor" d="M7.5 2.3c2.1 0 4 .8 5.5 2.1l1.1-1.1A9.4 9.4 0 0 0 7.5.7 9.4 9.4 0 0 0 .9 3.3L2 4.4a7.9 7.9 0 0 1 5.5-2.1Zm0 3.2c1.2 0 2.3.4 3.2 1.2l1.1-1.1a6.3 6.3 0 0 0-8.6 0l1.1 1.1c.9-.8 2-1.2 3.2-1.2Zm0 3.1c.4 0 .8.2 1.1.4L7.5 10.1 6.4 9c.3-.2.7-.4 1.1-.4Z"/></symbol>
+    <symbol id="ic-battery" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="1.8" fill="currentColor"/><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2S23.8 4.3 23 4Z" fill="currentColor" opacity=".45"/></symbol>
+  </defs>
+</svg>
+
+<script src="assets/voice/voice.js?v=20261118e"></script>
+<script>
+/* ================= 人物素材（真人视频，来自 Pexels） ================= */
+// pos：人脸在画面中的大致位置，用于头像裁切和小窗对焦
+const PEOPLE = {
+  grandma:{pos:'50% 30%', zoom:'auto 200%'},
+  son:{pos:'50% 34%', zoom:'auto 200%'},
+  daughter:{pos:'49% 34%', zoom:'auto 200%'},
+  kid:{pos:'44% 20%', zoom:'auto 230%'}
+};
+const AV = '?v=20261118e';
+const avatar = k => `<div class="ph" style="background-image:url('assets/img/${k}.jpg${AV}');background-size:${PEOPLE[k].zoom};background-position:${PEOPLE[k].pos}"></div>`;
+const video = k => `<video class="vv" src="assets/video/${k}.mp4${AV}" poster="assets/img/${k}.jpg${AV}" style="object-position:${PEOPLE[k].pos}" autoplay muted loop playsinline></video>`;
+const still = k => `<div class="ph" style="background-image:url('assets/img/${k}.jpg${AV}');background-size:cover;background-position:${PEOPLE[k].pos}"></div>`;
+
+/* ================= 家人 ================= */
+const C = {
+  son:{id:'son',name:'儿子',aliases:['儿子','他爸','建国','大儿子'],me:true,dev:'手机'},
+  daughter:{id:'daughter',name:'大女儿',aliases:['大女儿','大闺女','闺女','女儿','秀梅'],dev:'手机'},
+  kid:{id:'kid',name:'小宝',aliases:['小宝','孙子','大孙子','宝宝'],dev:'儿童手表'}
+};
+
+/* ================= 工具 ================= */
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const screen = $('#screen'), face = $('#face'), phone = $('#phone'), watch = $('#watch');
+const S = {mode:'idle',cam:false,speaker:'grandma',target:null,pview:'home',wview:'home',owner:'son',sheet:false,callStart:0,noticing:false,step:0};
+let sayGen = 0, noticeTimer = 0, capTimer = 0, bannerTimer = 0, pickerTimer = 0, flashTimer = 0, photoTimer = 0;
+
+let soundOn = true, actx = null, ringIv = 0;
+function ac(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==='suspended') actx.resume(); return actx; }
+function tone(f, t0, d, v = .08){ const a = ac(); if(!a || !soundOn) return; const o = a.createOscillator(), g = a.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0,a.currentTime+t0); g.gain.linearRampToValueAtTime(v,a.currentTime+t0+.02); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d); o.connect(g).connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.05); }
+const chime = () => { tone(880,0,.25); tone(1320,.12,.35); };
+function ringStart(){ if(ringIv) return; const r=()=>{tone(660,0,.3,.05);tone(880,.35,.4,.05);}; r(); ringIv=setInterval(r,1800); }
+function ringStop(){ clearInterval(ringIv); ringIv=0; }
+let voices = [];
+if (window.speechSynthesis){ const lv=()=>voices=speechSynthesis.getVoices(); lv(); speechSynthesis.onvoiceschanged=lv; }
+/* 哆来的声音：优先播放开源模型预先合成的语音（assets/voice），没有就用浏览器里最自然的中文语音 */
+const VOICE = window.VOICE || {};
+const vkey = s => s.replace(/[～~\s]/g,'');
+let curAudio = null;
+function stopSpeak(){ if (curAudio){ curAudio.pause(); curAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
+function isSpeaking(){ return !!curAudio || (window.speechSynthesis && speechSynthesis.speaking); }
+function speak(t){
+  if (!soundOn) return;
+  stopSpeak();
+  const file = VOICE[vkey(t)];
+  if (file){ const a = new Audio('assets/voice/'+file+AV); curAudio = a; a.onended = ()=>{ if (curAudio===a) curAudio=null; }; a.play().catch(()=>{ if (curAudio===a) curAudio=null; }); return; }
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(t); u.lang='zh-CN'; u.rate=1.0; u.pitch=1.1;
+  const zh = voices.filter(v=>/zh[-_]CN/i.test(v.lang));
+  const v = zh.find(v=>/Natural|Online/i.test(v.name) && /Xiaoxiao|Xiaoyi|晓晓|晓伊/i.test(v.name)) || zh.find(v=>/Natural|Online/i.test(v.name)) || zh[0] || voices.find(v=>/zh/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+/* ================= 设备 ================= */
+function setFace(pos, exp){ screen.dataset.pos = pos; screen.dataset.exp = exp || ''; }
+function faceForMode(){
+  const m = S.mode;
+  if (m==='watched') return ['low','up'];
+  if (m==='requesting') return ['low','think'];
+  if (m==='calling'||m==='ringing'||m==='call') return ['hidden',''];
+  if (m==='picker') return ['hidden',''];
+  return ['center',''];
+}
+function applyMode(){
+  screen.dataset.mode = S.mode;
+  if (!S.noticing && !screen.classList.contains('listening')) setFace(...faceForMode());
+  $('#cam').dataset.open = S.cam;
+  const cp = $('#campill'); cp.classList.toggle('open', S.cam); cp.querySelector('span').textContent = S.cam ? '摄像头已打开' : '摄像头已遮挡';
+  if (S.mode==='calling'||S.mode==='ringing') ringStart(); else ringStop();
+  if (S.mode!=='idle') hidePhoto();
+  if (S.mode!=='call') $('#callVid').innerHTML = $('#callPip').innerHTML = '';
+}
+function setCam(open){
+  if (S.cam===open) return; S.cam=open;
+  const c=$('#cam'); $('#camTip').textContent = open ? '遮挡盖已打开' : '遮挡盖已合上';
+  c.classList.add('flash'); setTimeout(()=>c.classList.remove('flash'),1800);
+}
+function showNotice({title, sub='', exp='happy', pos='high', dur=2600, warn=false, tag='', shake=false}){
+  clearTimeout(noticeTimer);
+  $('#notice').className = 'layer l-notice' + (warn?' warn':'') + (tag?' privacy':'');
+  $('#noticeTitle').textContent = title; $('#noticeSub').textContent = sub; $('#noticeTag').textContent = tag;
+  S.noticing = true; screen.classList.add('noticing'); setFace(pos, exp);
+  if (shake){ face.classList.remove('shake'); void face.offsetWidth; face.classList.add('shake'); }
+  noticeTimer = setTimeout(()=>{ S.noticing=false; screen.classList.remove('noticing'); face.classList.remove('shake'); applyMode(); }, dur);
+}
+function flashExp(exp, ms=1400){ clearTimeout(flashTimer); setFace(faceForMode()[0],exp); flashTimer=setTimeout(()=>{ if(!S.noticing) applyMode(); }, ms); }
+
+function setRing(){
+  const c = C[S.target];
+  $('#ringAv').innerHTML = avatar(S.target);
+  const btns = $('#ringBtns');
+  if (S.mode==='calling'){
+    $('#ringName').textContent = c.name; $('#ringSub').textContent = c.dev==='儿童手表' ? '正在呼叫小宝的手表…' : '正在视频呼叫…';
+    btns.innerHTML = `<button class="bigbtn stop" data-act="hang"><svg viewBox="0 0 24 24"><use href="#ic-hang"/></svg>挂断</button>`;
+  } else {
+    $('#ringName').textContent = c.name + '打来视频'; $('#ringSub').textContent = '说「接」，或点一下接听';
+    btns.innerHTML = `<button class="bigbtn soft" data-act="hang">不接</button><button class="bigbtn go" data-act="answer"><svg viewBox="0 0 24 24"><use href="#ic-video"/></svg>接听</button>`;
+  }
+}
+$('#ringBtns').addEventListener('click', e=>{ const b=e.target.closest('[data-act]'); if(!b) return; ac(); if(b.dataset.act==='answer') acceptRinging(); else hangup('device'); });
+
+function setCallVideo(){
+  $('#callVid').innerHTML = video(S.target);
+  $('#callPip').innerHTML = video('grandma');
+  $('#callAv').innerHTML = avatar(S.target);
+  $('#callName').textContent = C[S.target].name;
+}
+function doorOpen(){
+  const d = document.createElement('div'); d.className = 'door';
+  d.innerHTML = `<div class="leaf"><div class="face"><div class="eyes"><div class="eye l"><div class="pill"></div><div class="arc"></div></div><div class="eye r"><div class="pill"></div><div class="arc"></div></div></div></div></div>`;
+  screen.appendChild(d); setTimeout(()=>d.remove(), 1250);
+}
+const PHOTOS = [['daughter','大女儿','上周日视频了 23 分钟'],['son','儿子','昨天晚上打来过'],['kid','小宝','下个月放假回来']];
+let photoIdx = 0;
+function hidePhoto(){ $('#photo').classList.remove('show'); }
+setInterval(()=>{
+  if (S.mode!=='idle' || S.noticing || screen.classList.contains('listening')) return;
+  const [k,n,s] = PHOTOS[photoIdx++ % PHOTOS.length];
+  $('#photoPic').innerHTML = still(k); $('#photoName').textContent = n; $('#photoSub').textContent = s;
+  $('#photo').classList.add('show'); setFace('center','side');
+  clearTimeout(photoTimer);
+  photoTimer = setTimeout(()=>{ hidePhoto(); if(S.mode==='idle' && !S.noticing && !screen.classList.contains('listening')) setFace('center',''); }, 4200);
+}, 9000);
+
+/* ================= 手机 & 手表 ================= */
+function setView(el, html){ if (el.dataset.k !== html){ el.dataset.k = html; el.innerHTML = html; } }
+function renderPhone(){
+  phone.dataset.view = S.pview;
+  phone.classList.toggle('dark', ['viewing','call','incoming','outgoing'].includes(S.pview));
+  $('#sheet').classList.toggle('show', S.sheet);
+  const owner = S.owner;
+  $('#phoneLabel').innerHTML = owner==='son' ? '<b>爸爸的手机</b>' : '<b>大女儿的手机</b>';
+  $('#pCamSt').textContent = S.cam ? '摄像头已打开' : '摄像头已遮挡';
+  setView($('#pViewVid'), S.pview==='viewing' ? video('grandma') : '');
+  setView($('#pCallVid'), S.pview==='call' ? video('grandma') : '');
+  setView($('#pPip'), S.pview==='call' ? video(owner) : '');
+  if (S.pview==='incoming'||S.pview==='outgoing'){
+    setView($('#pInVid'), still(S.pview==='incoming'?'grandma':owner));
+    $('#pInAv').innerHTML = avatar('grandma');
+    $('#pInSub').textContent = S.pview==='incoming' ? '哆来视频通话…' : '正在呼叫…';
+    $('#pInNoTx').textContent = S.pview==='incoming' ? '拒绝' : '取消';
+  }
+}
+function renderWatch(){
+  watch.dataset.view = S.wview;
+  setView($('#wCallVid'), S.wview==='call' ? video('grandma') : '');
+  $('#wInSub').textContent = S.wview==='incoming' ? '哆来视频' : '正在呼叫…';
+}
+function render(){ applyMode(); renderPhone(); renderWatch(); }
+function famList(){
+  $('#famList').innerHTML = Object.values(C).map(c=>`<div class="row"><div class="av">${avatar(c.id)}</div><div class="tx"><b>${c.name}${c.me?'（我）':''}</b><span>${c.aliases.filter(a=>a!==c.name).slice(0,2).join('、')}</span></div></div>`).join('');
+}
+const now = () => { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const LOG0 = [['昨天','和妈妈视频 18 分钟','video'],['09:02','摄像头已遮挡','camoff']];
+const logRow = (t,x,ic,warn,isNew) => `<div class="row${isNew?' new':''}"><div class="ico${warn?' warn':''}"><svg viewBox="0 0 24 24"><use href="#ic-${ic}"/></svg></div><div class="tx"><b>${x}</b></div><span class="meta">${t}</span></div>`;
+function initLog(){ $('#log').innerHTML = LOG0.map(([t,x,i])=>logRow(t,x,i)).join(''); }
+function addLog(text, warn=false){ const ic = warn ? 'shield' : /视频/.test(text) ? 'video' : /画面|摄像头/.test(text) ? 'camoff' : 'eye'; $('#log').insertAdjacentHTML('afterbegin', logRow(now(),text,ic,warn,true)); }
+function banner(title, text){
+  clearTimeout(bannerTimer); const b=$('#banner');
+  $('#bannerTitle').textContent = title; $('#bannerText').textContent = text;
+  b.classList.add('show'); bannerTimer=setTimeout(()=>b.classList.remove('show'), 4200);
+}
+
+/* ================= 业务动作 ================= */
+const busy = () => ['call','calling','ringing'].includes(S.mode);
+function startViewing(){
+  if (busy()) return;
+  sayGen++; hideCaption(); screen.classList.remove('listening');
+  S.mode='watched'; setCam(true); S.pview='viewing'; S.owner='son'; S.sheet=false;
+  $('#watchAv').innerHTML = avatar('son');
+  render(); tone(740,0,.3,.06); speak('儿子正在看你'); link(P_, D_, '儿子正在看');
+  addLog('你查看了妈妈家，妈妈的屏幕已提示');
+}
+function endViewing(){ if(['watched','requesting'].includes(S.mode)){ S.mode='idle'; setCam(false); } S.pview='home'; S.sheet=false; render(); }
+function requestTwoWay(){
+  S.mode='requesting'; S.sheet=true; $('#sheetAv').innerHTML = avatar('grandma');
+  render(); reply('好的，我问问儿子'); link(D_, P_, '请求视频'); tone(660,0,.25,.06); tone(990,.15,.3,.06);
+}
+function acceptTwoWay(){ if(S.mode!=='requesting') return; S.sheet=false; connect('son'); addLog('妈妈想看看你，你打开了摄像头'); }
+function declineTwoWay(){ if(S.mode!=='requesting') return; S.sheet=false; S.mode='watched'; render(); showNotice({title:'儿子现在不太方便',sub:'他说等会儿就打给你',exp:''}); speak('儿子现在不太方便，等会儿打给你'); }
+function startCall(id){
+  S.mode='calling'; S.target=id; S.sheet=false; setCam(false);
+  if (id==='kid'){ S.wview='incoming'; S.pview='home'; S.owner='son'; }
+  else { S.owner=id; S.pview='incoming'; }
+  setRing(); render(); reply(`好的，打给${C[id].name}`); link(D_, id==='kid'?W_:P_, '呼叫'+C[id].name);
+}
+function answerIncoming(){ if(S.mode==='calling') connect(S.target); }
+function remoteCalls(id){
+  if (busy()) return;
+  sayGen++; hideCaption(); screen.classList.remove('listening');
+  S.mode='ringing'; S.target=id; S.sheet=false; setCam(false);
+  if (id==='kid'){ S.wview='outgoing'; S.pview='home'; S.owner='son'; }
+  else { S.owner=id; S.pview='outgoing'; }
+  setRing(); render(); link(id==='kid'?W_:P_, D_, '呼叫奶奶');
+}
+function acceptRinging(){ if(S.mode==='ringing') connect(S.target); }
+let callIv = 0;
+function connect(id){
+  doorOpen(); clearTimeout(pickerTimer);
+  S.mode='call'; S.target=id; setCam(true); S.callStart=Date.now();
+  if (id==='kid'){ S.wview='call'; S.pview='home'; S.owner='son'; } else { S.owner=id; S.pview='call'; }
+  setCallVideo(); render(); link(id==='kid'?W_:P_, D_, '视频接通'); tone(523,0,.2,.07); tone(784,.12,.35,.07);
+  ['#pMic','#pCamBtn'].forEach(s=>$(s).setAttribute('aria-pressed','false')); $('.v-call').classList.remove('selfoff');
+  clearInterval(callIv); tickCall(); callIv=setInterval(tickCall,1000);
+}
+function tickCall(){ const s=Math.floor((Date.now()-S.callStart)/1000), t=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); $('#callTimer').textContent=t; $('#pTimer').textContent=t; $('#wTimer').textContent=t; }
+function hangup(by){
+  const was=S.mode, who=S.target;
+  if (!['call','calling','ringing','requesting'].includes(was)) return false;
+  clearInterval(callIv);
+  const secs = Math.max(1, Math.floor((Date.now()-S.callStart)/1000));
+  S.mode='idle'; setCam(false); S.sheet=false; S.pview='home'; S.wview='home'; S.owner='son';
+  render();
+  if (was==='call'){
+    if (who==='son') addLog(`和妈妈视频了 ${secs<60?secs+' 秒':Math.round(secs/60)+' 分钟'}`);
+    else addLog(`妈妈和${C[who].name}视频了一会儿`);
+    if (by==='remote') showNotice({title:`${C[who].name}挂断了`,sub:'想他们了，随时叫我',exp:'happy',pos:'center',dur:2000});
+    else flashExp('happy',1500);
+  } else if (was==='calling' && by==='remote'){
+    showNotice({title:`${C[who].name}现在没接`,sub:'等会儿我再帮你打',exp:''});
+  }
+  return true;
+}
+function pauseView(){
+  S.mode='idle'; setCam(false); S.sheet=false; S.pview='paused';
+  render();
+  showNotice({title:'好的，画面关了',sub:'儿子现在看不到你',exp:'happy',tag:'摄像头遮挡盖已合上',dur:3000});
+  addLog('妈妈暂时关闭了画面'); link(D_, P_, '画面已关闭');
+}
+function openPicker(){
+  S.mode='picker'; render();
+  $('#cards').innerHTML = Object.values(C).map(c=>`<button class="card" data-id="${c.id}"><div class="av">${avatar(c.id)}</div><b>${c.name}</b><span>点一下视频</span></button>`).join('');
+  speak('想谁了？说名字就行');
+  clearTimeout(pickerTimer); pickerTimer=setTimeout(()=>{ if(S.mode==='picker'){ S.mode='idle'; render(); } }, 15000);
+}
+$('#cards').addEventListener('click', e=>{ const c=e.target.closest('[data-id]'); if(c){ ac(); clearTimeout(pickerTimer); startCall(c.dataset.id); } });
+function pressButton(){
+  ac(); const b=$('#homeBtn'); b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),180); tone(587,0,.18,.07);
+  if (S.mode==='picker'){ clearTimeout(pickerTimer); startCall('son'); }
+  else if (S.mode==='ringing') acceptRinging();
+  else if (!busy() && S.mode!=='requesting'){ if(S.mode==='watched'){ S.mode='idle'; setCam(false); S.pview='home'; renderPhone(); } openPicker(); }
+}
+
+/* ================= 语音理解 ================= */
+function findContact(t){ for (const c of Object.values(C)) for (const a of c.aliases) if (t.includes(a)) return c.id; return null; }
+function parse(raw){
+  let t = raw.replace(/[\s，。！？、,.!?~～…]/g,'');
+  t = t.replace(/^(哆来|多来|朵来|夺来|躲来|dory)/i,'');
+  if (!t) return {type:'wake'};
+  if (/别看|不要看|关掉摄像头|关闭摄像头|关摄像头|把摄像头关|关掉画面|关闭画面|关画面/.test(t)) return {type:'closeCam'};
+  if (/挂了|挂断|挂掉|不聊了|结束|拜拜|再见/.test(t)) return {type:'hangup'};
+  if (/^(接|接听|接吧|接一下|接通|好的?接)/.test(t)) return {type:'answer'};
+  if (/看看他|看看你|让我看|我也想看|我也要看|我想看他/.test(t)) return {type:'twoway'};
+  const c = findContact(t);
+  if (c) return {type:'call', id:c};
+  if (/打电话|视频|想.*了|找人|打给/.test(t)) return {type:'who'};
+  return {type:'unknown'};
+}
+function reply(text){
+  const r=$('#reply'); r.textContent='哆来：'+text; r.classList.add('show'); $('#caption').classList.add('show'); speak(text);
+  clearTimeout(capTimer); capTimer=setTimeout(hideCaption, 2800);
+}
+function hideCaption(){ $('#caption').classList.remove('show'); $('#reply').classList.remove('show'); $('#vchip').classList.remove('show'); }
+
+async function say(text, who, live){
+  who = who || S.speaker; if (who!==S.speaker) setSpeaker(who);
+  const g = ++sayGen; ac(); chime(); clearTimeout(capTimer); clearTimeout(flashTimer);
+  $('#reply').classList.remove('show'); $('#vchip').classList.remove('show');
+  const w=$('#utterWho'); w.textContent = who==='grandma'?'奶奶':'护工'; w.classList.toggle('carer', who!=='grandma');
+  const tx=$('#utterTxt'); tx.textContent=''; $('#caption').classList.add('show');
+  hidePhoto(); screen.classList.add('listening');
+  if (!S.noticing) setFace(faceForMode()[0],'listen');
+  if (!live){ for (const ch of text){ tx.textContent += ch; await wait(60); if (g!==sayGen) return; } }
+  tx.textContent = '「' + text + '」';
+  await wait(380); if (g!==sayGen) return;
+  screen.classList.remove('listening');
+  const vc=$('#vchip'); vc.classList.toggle('bad', who!=='grandma'); vc.querySelector('span').textContent = who==='grandma' ? '声纹确认：奶奶' : '未登记的声音';
+  vc.classList.add('show'); if(!S.noticing) setFace(faceForMode()[0], 'think');
+  await wait(700); if (g!==sayGen) return;
+  applyMode();
+  handle(parse(text), who);
+}
+function refuse(it){
+  const act = {closeCam:'关闭摄像头',call:'发起视频通话',twoway:'打开双向视频',hangup:'挂断通话',answer:'接听视频',who:'发起通话'}[it.type] || '操作哆来';
+  showNotice({title:'没认出这个声音',sub:'摄像头和通话，只听奶奶和家人的',exp:'flat',shake:true,warn:true,dur:3400});
+  reply('抱歉，这个我只听奶奶和家人的');
+  S.refusedAt=performance.now();
+  if (S.owner==='son'){ banner('哆来守护', `陌生声音尝试${act}，已拦截`); link(D_, P_, '守护提醒'); }
+  addLog(`已拦截：陌生声音尝试${act}`, true);
+}
+function handle(it, who){
+  dlog('理解为：'+JSON.stringify(it)+' 说话人='+who);
+  if (it.type==='wake'){ flashExp('happy',1600); reply('我在呢，你说～'); return; }
+  if (who!=='grandma' && it.type!=='unknown'){ refuse(it); return; }
+  switch (it.type){
+    case 'closeCam':
+      if (['watched','requesting'].includes(S.mode)){ reply('好的，不让看了'); pauseView(); }
+      else if (S.mode==='call') reply('正在视频呢，不想聊了就说「挂了吧」');
+      else { showNotice({title:'摄像头本来就合着呢',sub:'现在没有人能看到你',exp:'happy',tag:'摄像头遮挡盖已合上'}); reply('摄像头本来就合着呢'); }
+      break;
+    case 'hangup':
+      if (S.mode==='watched'){ reply('好的，不让看了'); pauseView(); }
+      else if (hangup('device')) reply('好，挂了，下次再聊');
+      else reply('现在没有在通话哦');
+      break;
+    case 'answer':
+      if (S.mode==='ringing'){ reply('好嘞'); acceptRinging(); } else reply('现在没有人打来哦');
+      break;
+    case 'twoway':
+      if (S.mode==='watched') requestTwoWay();
+      else if (S.mode==='call') reply('已经在视频啦');
+      else if (S.mode==='requesting') reply('已经在问他了，稍等一下');
+      else { reply('现在没人在看你，想谁了就叫名字'); showNotice({title:'现在没人在看你',sub:'想谁了，就说「打给」加名字',exp:''}); }
+      break;
+    case 'call':
+      if (S.mode==='call'){ reply(`正在和${C[S.target].name}视频呢`); break; }
+      if (S.mode==='calling'){ reply(`正在打给${C[S.target].name}呢`); break; }
+      if (S.mode==='ringing' && it.id===S.target){ reply('好嘞'); acceptRinging(); break; }
+      if (S.mode==='watched' && it.id==='son'){ requestTwoWay(); break; }
+      if (['watched','requesting'].includes(S.mode)){ S.mode='idle'; S.pview='home'; }
+      clearTimeout(pickerTimer); startCall(it.id);
+      break;
+    case 'who':
+      reply('想谁了？说名字就行'); openPicker(); break;
+    default:
+      showNotice({title:'这句我还没学会',sub:'可以说：「哆来，打给大女儿」',exp:'think'}); reply('这句我还没学会，你可以说：打给大女儿');
+  }
+}
+
+/* ================= 控制台 ================= */
+function setSpeaker(sp){ S.speaker=sp; document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.sp===sp)); }
+$('#seg').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setSpeaker(b.dataset.sp); });
+const CHIPS = ['哆来','哆来，打给大女儿','哆来，打给儿子','哆来，打给小宝','哆来，让我看看他','哆来，现在别看了','哆来，关掉摄像头','哆来，接一下','哆来，挂了吧'];
+$('#chips').innerHTML = CHIPS.map(c=>`<button>${c}</button>`).join('');
+$('#chips').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) say(b.textContent); });
+$('#sayForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#sayInput').value.trim(); if(!v) return; say(v); $('#sayInput').value=''; $('#sayInput').blur(); });
+/* ================= 真实麦克风 + 语音识别 ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC = {ok:false, stream:null, an:null, data:null, rec:null, listening:false, err:null, hands:false};
+async function micEnable(){
+  if (!SR){ MIC.err='unsupported'; return false; }
+  if (MIC.ok) return true;
+  dlog('请求麦克风权限…');
+  try{
+    MIC.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+    const a = ac(); const src = a.createMediaStreamSource(MIC.stream);
+    MIC.an = a.createAnalyser(); MIC.an.fftSize = 512; src.connect(MIC.an); MIC.data = new Uint8Array(MIC.an.fftSize);
+    MIC.ok = true; MIC.err = null; dlog('麦克风已开启：'+(MIC.stream.getAudioTracks()[0]||{}).label); return true;
+  }catch(e){ MIC.ok=false; MIC.err = e.name==='NotAllowedError' ? 'not-allowed' : 'no-mic'; dlog('麦克风失败：'+e.name+' '+e.message); return false; }
+}
+function micLevel(){ if (!MIC.an) return 0; MIC.an.getByteTimeDomainData(MIC.data); let s=0; for (const v of MIC.data){ const x=(v-128)/128; s+=x*x; } return Math.min(1, Math.sqrt(s/MIC.data.length)*5); }
+function micStop(){ if (MIC.rec){ try{ MIC.rec.abort(); }catch(e){} MIC.rec=null; } MIC.listening=false; }
+function liveStart(who){
+  sayGen++; clearTimeout(capTimer); hidePhoto(); stopSpeak(); setSpeaker(who);
+  const w=$('#utterWho'); w.textContent = who==='grandma'?'奶奶':'护工'; w.classList.toggle('carer', who!=='grandma');
+  $('#utterTxt').textContent='…'; $('#reply').classList.remove('show'); $('#vchip').classList.remove('show');
+  $('#caption').classList.add('show'); screen.classList.add('listening'); if (!S.noticing) setFace(faceForMode()[0],'listen');
+}
+function liveEnd(){ screen.classList.remove('listening'); hideCaption(); applyMode(); }
+/* 听一句话。quiet：先不打扰屏幕，听到声音再显示（免按键模式用） */
+function listen(who, {onFinal, onFail, onText, quiet}={}){
+  if (!SR){ onFail && onFail('unsupported'); return; }
+  micStop();
+  const r = new SR(); MIC.rec = r; r.lang='zh-CN'; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+  let text='', shown=!quiet, err=null;
+  r.onstart = ()=>{ MIC.listening=true; dlog('识别开始（'+who+'）'); if (shown) liveStart(who); };
+  r.onspeechstart = ()=>{ if (isSpeaking()) stopSpeak(); };   // 插话：哆来说话时你开口，它立刻停下
+  r.onresult = e=>{
+    text=''; for (let i=0;i<e.results.length;i++) text += e.results[i][0].transcript;
+    if (!shown && (!quiet || isWake(text))){ shown=true; liveStart(who); }
+    if (shown) $('#utterTxt').textContent = text || '…';
+    dlog('识别中：'+text);
+    onText && onText(text);
+  };
+  r.onerror = e=>{ err = e.error; dlog('识别错误：'+e.error+(e.message?' '+e.message:'')); };
+  r.onend = ()=>{
+    if (MIC.rec!==r) return;
+    MIC.rec=null; MIC.listening=false;
+    const s = text.trim(); dlog('识别结束：「'+s+'」 err='+err);
+    if (s && (!quiet || isWake(s))) onFinal && onFinal(s);
+    else { if (shown) liveEnd(); onFail && onFail(err || (s?'no-wake':'no-speech')); }
+  };
+  try{ r.start(); }catch(e){ onFail && onFail('busy'); }
+}
+/* 调试面板：按 D 打开，显示麦克风 / 识别的每个事件 */
+const DBG = document.createElement('div');
+DBG.id='dbg'; DBG.style.cssText='position:fixed;left:12px;top:12px;z-index:9999;width:420px;max-height:46vh;overflow:auto;padding:10px 12px;border-radius:10px;background:rgba(20,20,20,.86);color:#9f9;font:12px/1.5 Consolas,monospace;display:none;white-space:pre-wrap';
+document.body.appendChild(DBG);
+function dlog(m){ const t=new Date().toTimeString().slice(0,8); DBG.textContent = `${t} ${m}\n` + DBG.textContent.slice(0,4000); }
+dlog(`启动：SpeechRecognition=${!!SR} 地址=${location.protocol} 安全上下文=${window.isSecureContext}`);
+const isWake = s => /^(哆来|多来|朵来|都来|哆啦|多拉|朵拉|夺来|躲来|到来|dory)/i.test(s.replace(/[\s，,。]/g,''));
+const MICERR = {'not-allowed': location.protocol==='file:' ? '直接打开的文件用不了麦克风：请关掉这个窗口，双击「双击启动演示.bat」打开' : '麦克风被浏览器拦截了：点地址栏最左边的图标 →「麦克风」改成「允许」→ 刷新页面', 'no-mic':'没有找到麦克风', network:'语音识别需要联网', unsupported:'这个浏览器不支持语音识别，请用 Edge 或 Chrome', 'no-speech':'没听到声音，再说一次', 'audio-capture':'没有找到麦克风', busy:'正在听，请稍等'};
+
+/* 「对哆来说」面板里的麦克风 + 免按键对话 */
+$('#micBtn').addEventListener('click', async ()=>{
+  const m=$('#cmsg');
+  if (MIC.listening){ micStop(); $('#micBtn').classList.remove('on'); return; }
+  if (!await micEnable()){ m.textContent = MICERR[MIC.err] || '麦克风不可用'; return; }
+  $('#micBtn').classList.add('on'); m.textContent='在听…';
+  listen(S.speaker, {
+    onFinal:t=>{ $('#micBtn').classList.remove('on'); m.textContent='听到：'+t; say(t, S.speaker, true); },
+    onFail:e=>{ $('#micBtn').classList.remove('on'); m.textContent = MICERR[e] || ('没听清（'+e+'）'); }
+  });
+});
+function handsLoop(){
+  if (!MIC.hands) return;
+  if (MIC.listening || (G.on && !G.intro && G.i<GUIDE.length)) { setTimeout(handsLoop, 800); return; }
+  listen(S.speaker, {quiet:true,
+    onFinal:t=>{ say(t, S.speaker, true); setTimeout(handsLoop, 2500); },
+    onFail:e=>{ if (e==='not-allowed'||e==='unsupported'||e==='network'){ MIC.hands=false; $('#handsSw').setAttribute('aria-pressed','false'); $('#cmsg').textContent=MICERR[e]; return; } setTimeout(handsLoop, 300); }
+  });
+}
+$('#handsSw').onclick = async ()=>{
+  if (MIC.hands){ MIC.hands=false; micStop(); $('#handsSw').setAttribute('aria-pressed','false'); $('#cmsg').textContent=''; return; }
+  if (!await micEnable()){ $('#cmsg').textContent = MICERR[MIC.err] || '麦克风不可用'; return; }
+  MIC.hands=true; $('#handsSw').setAttribute('aria-pressed','true'); $('#cmsg').textContent='一直在听：先叫「哆来」，再说要做什么'; handsLoop();
+};
+
+/* ================= 引导：底部字幕 + 目标处小气泡 ================= */
+const ROLE = {dad:['爸爸','son'], nai:['奶奶','grandma'], da:['大女儿','daughter'], kid:['小宝','kid'], carer:['护工',null]};
+const SCENES = ['对等可见','一句话找家人','祖孙直连','声纹守护','想家人键'];
+const GUIDE = [
+  {sc:0, dev:'phone',  to:'device', el:'#pView', pos:'below', c:'<em>爸爸</em>想看看奶奶，点他手机上的「看看妈妈」', res:'奶奶的屏幕上出现了「儿子正在看你」', ok:()=>S.mode==='watched'},
+  {sc:0, dev:'device', to:'phone',  voice:'哆来，让我看看他', who:'grandma', c:'奶奶也想看看儿子，替<em>奶奶</em>说：<q>「哆来，让我看看他」</q>', res:'爸爸的手机收到「妈妈想看看你」', ok:()=>S.mode==='requesting'},
+  {sc:0, dev:'phone',  to:'device', el:'#sheetOk', pos:'below', c:'<em>爸爸</em>同意了，点「打开摄像头」', res:'双向视频接通，彼此看见', ok:()=>S.mode==='call'&&S.target==='son'},
+  {sc:0, dev:'device', to:'phone',  voice:'哆来，挂了吧', who:'grandma', c:'聊完了，替<em>奶奶</em>说：<q>「哆来，挂了吧」</q>', res:'通话结束', ok:()=>S.mode==='idle'},
+  {sc:1, dev:'device', to:'phone',  voice:'哆来，打给大女儿', who:'grandma', c:'不用找联系人，叫昵称就行：<q>「哆来，打给大女儿」</q>', res:'大女儿的手机响了', ok:()=>S.mode==='calling'&&S.target==='daughter'},
+  {sc:1, dev:'phone',  to:'device', el:'#pInYes', pos:'above', c:'<em>大女儿</em>的手机响了，点「接受」', res:'视频接通', ok:()=>S.mode==='call'&&S.target==='daughter'},
+  {sc:1, dev:'device', to:'phone',  el:'#devHang i', pos:'above', c:'<em>奶奶</em>也可以直接点屏幕上的挂断', res:'通话结束', ok:()=>S.mode==='idle'},
+  {sc:2, dev:'watch',  to:'device', el:'#wCall .wpill', pos:'below', c:'<em>小宝</em>想奶奶了，点手表上的绿色视频键', res:'奶奶的哆来响了', ok:()=>S.mode==='ringing'&&S.target==='kid'},
+  {sc:2, dev:'device', to:'watch',  el:'#ringBtns [data-act=answer]', pos:'below', c:'<em>奶奶</em>点屏幕上的「接听」', res:'祖孙视频接通，不用借爸妈的手机', ok:()=>S.mode==='call'&&S.target==='kid'},
+  {sc:2, dev:'watch',  to:'device', el:'#wHang', pos:'below', c:'<em>小宝</em>点手表上的红色挂断键', res:'通话结束', ok:()=>S.mode==='idle'},
+  {sc:3, dev:'phone',  to:'device', el:'#pView', pos:'below', c:'<em>爸爸</em>再点一次「看看妈妈」', res:'奶奶的屏幕上出现了「儿子正在看你」', ok:()=>S.mode==='watched'},
+  {sc:3, dev:'device', to:'phone',  voice:'哆来，关掉摄像头', who:'carer', c:'这次说话的是<em>护工</em>（声纹未登记）：<q>「哆来，关掉摄像头」</q>', res:'哆来没有执行，爸爸收到守护提醒', ok:()=>S.refusedAt>G.t0},
+  {sc:3, dev:'device', to:'phone',  voice:'哆来，现在别看了', who:'grandma', c:'换<em>奶奶</em>自己说：<q>「哆来，现在别看了」</q>', res:'遮挡盖合上，爸爸看不到了', ok:()=>S.pview==='paused'},
+  {sc:4, dev:'device', to:'device', el:'#homeBtn', pos:'right', c:'不想说话也行，按哆来底座上的<em>橙色按键</em>', res:'哆来列出家人，点谁就打给谁', ok:()=>S.mode==='picker'},
+];
+const G = {on:true, intro:true, i:0, pending:false, t0:0};
+const appEl = $('#app');
+const COL = {device:'.col-device', phone:'.col-phone', watch:'.col-watch'};
+function appRect(el){ const a=appEl.getBoundingClientRect(), r=el.getBoundingClientRect(), s=a.width/1600; return {x:(r.left-a.left)/s, y:(r.top-a.top)/s, w:r.width/s, h:r.height/s}; }
+function visible(el){ if(!el) return false; if(el.checkVisibility && !el.checkVisibility({opacityProperty:true, visibilityProperty:true})) return false; const r=el.getBoundingClientRect(); return r.width>0 && r.height>0; }
+function hideHot(){ $('#hot').classList.remove('show'); }
+function placeHot(el, pos, label){
+  if (!visible(el)) { hideHot(); return; }
+  const r=appRect(el), h=$('#hot'), br=parseFloat(getComputedStyle(el).borderTopLeftRadius)||8;
+  Object.assign(h.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',borderRadius:(br+6)+'px'});
+  $('#hotTx').textContent = label; $('#hotNum').textContent = G.i+1;
+  h.className='hot show tap '+(pos||'below');
+}
+function focusCols(list){ Object.entries(COL).forEach(([k,sel])=>$(sel).classList.toggle('dim', !!list && !list.includes(k))); }
+function setSub(html){ const s=$('#capSub'); s.innerHTML=html; s.classList.toggle('show', !!html); }
+const FB = '<button data-fb>不方便说话？点这里代替</button>';
+function guideRender(){
+  const st=GUIDE[G.i], done=G.i>=GUIDE.length, cap=$('#cap');
+  $('#intro').classList.toggle('hide', !(G.on && G.intro));
+  cap.classList.toggle('hide', !G.on || G.intro);
+  appEl.classList.toggle('guiding', G.on && !G.intro && !done);
+  $('#guideBtn').setAttribute('aria-pressed', G.on);
+  if (!G.on || G.intro || done){ hideHot(); focusCols(null); }
+  if (!G.on || G.intro) return;
+  cap.classList.remove('voice','result','listening');
+  $('#capOf').textContent = '/ '+GUIDE.length;
+  if (done){
+    $('#capNo').textContent='✓'; $('#capScene').textContent='体验完成';
+    $('#capTx').innerHTML='三台设备都可以随意点，也可以点右下角「对哆来说」';
+    $('#gnext').textContent='重新开始'; setSub(''); return;
+  }
+  $('#capNo').textContent=G.i+1; $('#capScene').textContent=SCENES[st.sc]; $('#capTx').innerHTML=st.c; $('#gnext').textContent='帮我点';
+  if (st.voice){ cap.classList.add('voice'); setSub('点右边的麦克风，对着电脑说出这句话 · '+FB); }
+  else setSub('');
+  focusCols([st.dev]);
+}
+function guideTick(){
+  if (!G.on || G.intro || G.i>=GUIDE.length) return;
+  const st=GUIDE[G.i];
+  if (G.pending) return;
+  if (performance.now()-G.t0>300 && st.ok()){
+    G.pending=true; hideHot(); micStop(); $('#cap').classList.remove('listening');
+    setTimeout(()=>{ if(!G.pending) return; const cap=$('#cap'); cap.classList.remove('voice'); cap.classList.add('result');
+      $('#capNo').textContent='✓'; $('#capTx').innerHTML=st.res; setSub(''); focusCols([...new Set([st.dev, st.to])]); }, st.voice ? 200 : 450);
+    setTimeout(()=>{ if(!G.pending) return; G.pending=false; G.i++; G.t0=performance.now(); guideRender(); }, 2800);
+    return;
+  }
+  if (st.voice){ if (MIC.listening) hideHot(); else placeHot($('#capMic'), 'above', '点我，开始说话'); }
+  else placeHot($(st.el), st.pos, '点这里');
+}
+setInterval(guideTick, 120);
+(function lvLoop(){ const l=$('#capLv'); if (l) l.style.transform = MIC.listening ? `scale(${1+micLevel()*0.9})` : 'scale(1)'; requestAnimationFrame(lvLoop); })();
+async function capListen(){
+  const st=GUIDE[G.i]; if (!G.on || G.intro || !st || !st.voice || G.pending) return;
+  if (MIC.listening){ micStop(); liveEnd(); $('#cap').classList.remove('listening'); setSub('点右边的麦克风，对着电脑说出这句话 · '+FB); return; }
+  ac();
+  if (!await micEnable()){ setSub((MICERR[MIC.err]||'麦克风不可用')+' · '+FB); return; }
+  $('#cap').classList.add('listening'); setSub('正在听…说完会自动识别'); hideHot();
+  listen(st.who, {
+    onFinal:t=>{
+      $('#cap').classList.remove('listening'); setSub('听到：「'+t+'」');
+      say(t, st.who, true);
+      setTimeout(()=>{ if (GUIDE[G.i]===st && !G.pending) setSub(`哆来没听懂，再说一次：「${st.voice}」 · `+FB); }, 4500);
+    },
+    onFail:e=>{ $('#cap').classList.remove('listening'); setSub((MICERR[e]||'没听清')+'，再点麦克风试试 · '+FB); }
+  });
+}
+function roleSpeak(){
+  const st=GUIDE[G.i]; if (!G.on || G.intro || G.pending || !st || !st.voice) return;
+  ac(); micStop(); hideHot(); $('#cap').classList.remove('listening'); setSub(''); say(st.voice, st.who);
+}
+function guideDo(){
+  if (G.intro){ guideBegin(); return; }
+  if (G.i>=GUIDE.length){ reset(); return; }
+  if (G.pending) return;
+  const st=GUIDE[G.i]; ac();
+  if (st.voice){ roleSpeak(); return; }
+  const el=$(st.el); if (!el) return;
+  (el.closest('button') || el).click();
+}
+function guideStart(){ G.on=true; G.intro=true; G.i=0; G.pending=false; G.t0=performance.now(); micUi(); guideRender(); }
+function guideBegin(){ ac(); G.intro=false; G.t0=performance.now(); guideRender(); }
+function micUi(){
+  const b=$('#micAsk');
+  if (MIC.ok){ b.classList.add('ok'); b.querySelector('span').textContent='麦克风已开启'; $('#micState').innerHTML='说话的环节，可以真的开口说<br>（语音识别需联网）'; }
+  else if (MIC.err){ $('#micState').textContent = MICERR[MIC.err] || '麦克风不可用，说话的环节可以点击代替'; }
+}
+$('#micAsk').onclick = async ()=>{ await micEnable(); micUi(); };
+$('#cast').innerHTML = Object.values(ROLE).map(([n,img])=>`<div><div class="av">${img?avatar(img):'<div class="ph ini">护</div>'}</div>${n}</div>`).join('');
+$('#capMic').onclick = capListen;
+$('#capSub').onclick = e=>{ if (e.target.closest('[data-fb]')) roleSpeak(); };
+$('#introGo').onclick = guideBegin;
+$('#introFree').onclick = ()=>{ G.on=false; G.intro=false; guideRender(); };
+$('#gnext').onclick = guideDo;
+$('#gclose').onclick = ()=>{ G.on=false; G.pending=false; micStop(); guideRender(); };
+$('#guideBtn').onclick = ()=>{ if (G.on && !G.intro){ G.on=false; G.pending=false; micStop(); guideRender(); } else reset(); };
+
+/* 联动连线：一台设备的操作传到另一台时画出来 */
+const NS='http://www.w3.org/2000/svg';
+function link(a, b, label){
+  const A=$(a), B=$(b); if (!A||!B) return;
+  const ra=appRect(A), rb=appRect(B);
+  const x1=ra.x+ra.w/2, y1=ra.y+Math.min(ra.h*0.3,120), x2=rb.x+rb.w/2, y2=rb.y+Math.min(rb.h*0.3,120);
+  const mx=(x1+x2)/2, my=Math.min(y1,y2)-120, d=`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`;
+  const g=document.createElementNS(NS,'g'); g.setAttribute('class','lkg');
+  g.innerHTML=`<path class="lk" d="${d}"/><circle class="lkend" cx="${x1}" cy="${y1}" r="5"/><circle class="lkend" cx="${x2}" cy="${y2}" r="5"/><circle class="lkdot" r="6"><animateMotion dur="0.8s" fill="freeze" path="${d}"/></circle>`;
+  $('#links').appendChild(g);
+  const lb=document.createElement('div'); lb.className='lklabel'; lb.textContent=label;
+  lb.style.left=((x1+2*mx+x2)/4)+'px'; lb.style.top=((y1+2*my+y2)/4)+'px'; $('#guide').appendChild(lb);
+  setTimeout(()=>{ g.style.opacity=0; lb.style.opacity=0; }, 1900);
+  setTimeout(()=>{ g.remove(); lb.remove(); }, 2500);
+}
+const P_ = '#phone .pscreen', D_ = '#screen', W_ = '.wscreen';
+document.addEventListener('keydown', e=>{
+  if (e.target.tagName==='INPUT') return;
+  if (e.key==='ArrowRight' || e.key===' '){ e.preventDefault(); if (G.on) guideDo(); }
+  if (e.key==='m' || e.key==='M') capListen();
+  if (e.key==='d' || e.key==='D') DBG.style.display = DBG.style.display==='none' ? 'block' : 'none';
+  if (e.key==='r' || e.key==='R') reset();
+  if (e.key==='f' || e.key==='F') toggleFs();
+});
+$('#sayBtn').onclick = e=>{ e.stopPropagation(); $('#sayPop').classList.toggle('show'); };
+document.addEventListener('click', e=>{ if (!e.target.closest('#sayPop') && !e.target.closest('#sayBtn')) $('#sayPop').classList.remove('show'); });
+function toggleFs(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }
+
+$('#pView').onclick = ()=>{ ac(); startViewing(); };
+$('#pCall').onclick = ()=>{ ac(); remoteCalls('son'); };
+$('#pViewEnd').onclick = ()=>endViewing();
+$('#pViewCall').onclick = ()=>{ ac(); remoteCalls('son'); };
+$('#pHang').onclick = ()=>hangup('remote');
+$('#pMic').onclick = e=>{ const b=e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); };
+$('#pCamBtn').onclick = e=>{ const b=e.currentTarget, on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed', on); $('.v-call').classList.toggle('selfoff', on); };
+$('#devHang').onclick = ()=>{ if(hangup('device')) reply('好，挂了，下次再聊'); };
+$('#pInYes').onclick = ()=>{ ac(); answerIncoming(); };
+$('#pInNo').onclick = ()=>hangup('remote');
+$('#pBack').onclick = ()=>{ S.pview='home'; renderPhone(); };
+$('#sheetOk').onclick = ()=>acceptTwoWay();
+$('#sheetNo').onclick = ()=>declineTwoWay();
+$('#wCall').onclick = ()=>{ ac(); remoteCalls('kid'); };
+$('#wYes').onclick = ()=>{ ac(); answerIncoming(); };
+$('#wNo').onclick = ()=>hangup('remote');
+$('#wHang').onclick = ()=>hangup('remote');
+$('#homeBtn').onclick = pressButton;
+$('#fsBtn').onclick = toggleFs;
+$('#soundBtn').onclick = e=>{ soundOn=!soundOn; e.currentTarget.setAttribute('aria-pressed',soundOn); e.currentTarget.textContent = soundOn?'语音播报':'语音播报已关'; if(!soundOn){ ringStop(); stopSpeak(); } else applyMode(); };
+$('#resetBtn').onclick = ()=>reset();
+
+function reset(){
+  sayGen++; [noticeTimer,capTimer,bannerTimer,pickerTimer,flashTimer,photoTimer].forEach(clearTimeout); clearInterval(callIv); ringStop();
+  stopSpeak(); micStop(); G.listenFor=null;
+  Object.assign(S,{mode:'idle',cam:false,target:null,pview:'home',wview:'home',owner:'son',sheet:false,noticing:false,step:0});
+  screen.classList.remove('noticing','listening'); face.classList.remove('shake'); hideCaption(); hidePhoto(); $('#banner').classList.remove('show');
+  setSpeaker('grandma'); initLog(); render(); $('#cmsg').textContent=''; $('#links').innerHTML=''; document.querySelectorAll('.lklabel').forEach(n=>n.remove()); S.refusedAt=0; guideStart();
+}
+
+const WEEK='日一二三四五六';
+function clock(){ const d=new Date(), t=now(), ds=`${d.getMonth()+1}月${d.getDate()}日 星期${WEEK[d.getDay()]}`; $('#clock').textContent=t; $('#pclock').textContent=t; $('#wclock').textContent=t; $('#date').textContent=ds; $('#wdate').textContent=ds; $('#wclock2').textContent=t; }
+function fit(){ const s=Math.min(innerWidth/1600, innerHeight/900); $('#app').style.transform=`translate(${(innerWidth-1600*s)/2}px,${(innerHeight-900*s)/2}px) scale(${s})`; }
+addEventListener('resize', fit);
+$('#wGrandAv').innerHTML = avatar('grandma');
+const homeScroll = $('.v-home .scroll'); homeScroll.addEventListener('scroll', ()=>$('.v-home').classList.toggle('scrolled', homeScroll.scrollTop > 30));
+$('#pViewBack').onclick = ()=>endViewing(); $('#pBack2').onclick = ()=>{ S.pview='home'; renderPhone(); }; $('#wInAv').innerHTML = avatar('grandma'); $('#wInBg').innerHTML = still('grandma');
+window.__pre = Object.keys(PEOPLE).map(k=>{ const im=new Image(); im.src=`assets/img/${k}.jpg${AV}`; return im; });
+if (location.hostname==='localhost') setInterval(()=>fetch('/__ping',{cache:'no-store'}).catch(()=>{}), 15000);
+/* 直接双击 index.html 打开时：如果本地服务在运行，自动跳到 http://localhost，这样麦克风授权能被记住 */
+if (location.protocol==='file:') fetch('http://localhost:17865/__ping',{mode:'no-cors',cache:'no-store'}).then(()=>location.replace('http://localhost:17865/')).catch(()=>{});
+fit(); clock(); setInterval(clock, 10000); famList(); reset();
+</script>
+</body>
+</html>
