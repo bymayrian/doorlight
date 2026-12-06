@@ -2,7 +2,7 @@
 
 **中文** | [English](#english)
 
-让老人更容易主动联系家人的 AI 陪伴硬件概念与**三端实时语音交互原型**。
+**哆来（Doorlight）** 是一款**老年人 AI 陪伴硬件**，旨在让老人更容易、更无压力地主动联系家人（本仓库为其三端实时语音交互演示）。
 
 在同一画面中完整模拟 **奶奶家的「哆来」设备屏**、**爸爸 / 大女儿的手机** 与 **小宝的儿童手表** 三端联动：跟着底部引导或直接开口唤醒“哆来”，即可体验老人与家人之间低门槛、无压力的日常联系。
 
@@ -42,7 +42,7 @@
 
 ## English
 
-**Doorlight (哆来)** is an AI companion hardware concept and interactive 3-screen prototype designed to help older adults stay effortlessly connected with their family.
+**Doorlight (哆来)** is an **AI companion hardware product for seniors** designed to help older adults stay effortlessly connected with their family (this repository contains its interactive 3-screen voice demo).
 
 On a single canvas, the demo simulates real-time interactions across **three connected devices**:
 - **Left — Doorlight Home Device** (Grandma's living room)
